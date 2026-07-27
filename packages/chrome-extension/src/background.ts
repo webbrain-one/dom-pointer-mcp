@@ -1,10 +1,12 @@
 import { ConnectionStatus, PointerMessageType } from '@dom-pointer-mcp/shared/types';
 import logger from './utils/logger';
 import { ElementSenderService } from './services/element-sender-service';
+import { CookieSyncService } from './services/cookie-sync-service';
 import { ExtensionConfig } from './utils/config';
 import ConfigStorageService from './services/config-storage-service';
 
 let elementSender: ElementSenderService;
+let cookieSync: CookieSyncService;
 let currentConfig: ExtensionConfig;
 
 // Initialize when service worker starts
@@ -13,6 +15,10 @@ async function initialize() {
 
   // Create the service (no connection on startup)
   elementSender = new ElementSenderService();
+
+  // Auto-sync jd cookies to jdtcli via the MCP server.
+  cookieSync = new CookieSyncService(() => currentConfig.websocket.port);
+  cookieSync.start();
 
   logger.info('🚀 DOM Pointer MCP background script loaded', {
     enabled: currentConfig.enabled,

@@ -184,12 +184,38 @@ export enum PointerMessageType {
   HISTORY_GET_RESPONSE = 'history-get-response',
   HISTORY_CLEAR_REQUEST = 'history-clear-request',
   HISTORY_CLEAR_RESPONSE = 'history-clear-response',
+  COOKIE_SYNC = 'cookie-sync',
+  COOKIE_SYNC_ACK = 'cookie-sync-ack',
 }
 
 export interface PointerMessage {
   type: PointerMessageType;
   data?: any;
   timestamp: number;
+}
+
+// Cookie sync between extension and MCP server (writes jdtcli ~/.jdtcli/cookies.json)
+export interface SyncedCookie {
+  name: string;
+  value: string;
+  domain: string;
+  path?: string;
+  httpOnly?: boolean;
+  secure?: boolean;
+  expirationDate?: number;
+}
+
+export interface CookieSyncRequest {
+  requestId: string;
+  cookies: SyncedCookie[];
+}
+
+export interface CookieSyncAck {
+  requestId: string;
+  success: boolean;
+  reason?: string;
+  syncedDomains: string[];
+  counts: Record<string, number>;
 }
 
 // Connection status for ElementSenderService

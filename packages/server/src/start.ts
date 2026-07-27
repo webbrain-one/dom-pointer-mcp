@@ -3,6 +3,7 @@ import MCPService from './services/mcp-service';
 import SharedStateService from './services/shared-state-service';
 import ElementProcessor from './services/element-processor';
 import ScreenshotStorageService from './services/screenshot-storage-service';
+import CookieWriterService from './services/cookie-writer-service';
 import logger from './logger';
 import messageHandler from './message-handler';
 
@@ -11,6 +12,7 @@ let wsService: WebSocketService;
 let mcpService: MCPService;
 let elementProcessor: ElementProcessor;
 let screenshotStorage: ScreenshotStorageService;
+let cookieWriter: CookieWriterService;
 
 function initializeServices(port: string | number): void {
   sharedState = new SharedStateService();
@@ -18,6 +20,7 @@ function initializeServices(port: string | number): void {
   mcpService = new MCPService(sharedState);
   elementProcessor = new ElementProcessor();
   screenshotStorage = new ScreenshotStorageService();
+  cookieWriter = new CookieWriterService();
 }
 
 function setupMessageHandler(): void {
@@ -26,6 +29,7 @@ function setupMessageHandler(): void {
       sharedState,
       elementProcessor,
       screenshotStorage,
+      cookieWriter,
     }),
   );
 }

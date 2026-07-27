@@ -8,6 +8,8 @@ import {
   PointerHistoryGetResponse,
   PointerHistoryClearResponse,
   PointerSelectionAck,
+  SyncedCookie as CookieSyncPayload,
+  CookieSyncAck,
 } from '@dom-pointer-mcp/shared/types';
 import logger from '../utils/logger';
 
@@ -126,6 +128,19 @@ export class ElementSenderService {
       PointerMessageType.HISTORY_CLEAR_RESPONSE,
       selectionId ? { selectionId } : {},
       port,
+    );
+  }
+
+  async syncCookies(
+    cookies: CookieSyncPayload[],
+    port: number,
+  ): Promise<CookieSyncAck> {
+    return this.sendRequest<CookieSyncAck>(
+      PointerMessageType.COOKIE_SYNC,
+      PointerMessageType.COOKIE_SYNC_ACK,
+      { cookies },
+      port,
+      { timeoutMessage: 'Cookie sync acknowledgment timeout' },
     );
   }
 

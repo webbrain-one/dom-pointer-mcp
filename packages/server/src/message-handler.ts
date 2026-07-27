@@ -5,11 +5,13 @@ import {
   type PointerHistoryClearRequest,
   type PointerHistoryGetRequest,
   type PointerHistoryRequest,
+  type CookieSyncRequest,
 } from '@dom-pointer-mcp/shared/types';
 import logger from './logger';
 import ElementProcessor from './services/element-processor';
 import SharedStateService from './services/shared-state-service';
 import ScreenshotStorageService from './services/screenshot-storage-service';
+import CookieWriterService from './services/cookie-writer-service';
 import { SharedState, SharedStateData, ProcessedPointedSelection } from './types';
 import { formatLocalTimestamp } from './utils/time';
 
@@ -99,6 +101,7 @@ interface HandlerServices {
   sharedState: SharedStateService;
   elementProcessor: ElementProcessor;
   screenshotStorage: ScreenshotStorageService;
+  cookieWriter: CookieWriterService;
 }
 
 type MessageResponder = (type: string, data: any) => void;
@@ -150,6 +153,13 @@ const messageHandler = async (
   respond: MessageResponder,
   services: HandlerServices,
 ) => {
+  if (type === PointerMessageType.COOKIE_SYNC) {
+    const request = data as CookieSyncRequest;
+    const ack = services.cookieWriter.sync(request?.requestId, request?.cookies ?? []);
+    respond(PointerMessageType.COOKIE_SYNC_ACK, ack);
+    return;
+  }
+
   if (await handleHistoryMessage(type, data, respond, services)) {
     return;
   }

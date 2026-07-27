@@ -3,6 +3,7 @@ import messageHandler from '../message-handler';
 import ElementProcessor from '../services/element-processor';
 import SharedStateService from '../services/shared-state-service';
 import ScreenshotStorageService from '../services/screenshot-storage-service';
+import CookieWriterService from '../services/cookie-writer-service';
 
 jest.mock('../logger', () => ({
   warn: jest.fn(),
@@ -29,6 +30,9 @@ function services(saveState: jest.Mock) {
     screenshotStorage: {
       save: jest.fn().mockResolvedValue(undefined),
     } as unknown as ScreenshotStorageService,
+    cookieWriter: {
+      sync: jest.fn(),
+    } as unknown as CookieWriterService,
   };
 }
 
