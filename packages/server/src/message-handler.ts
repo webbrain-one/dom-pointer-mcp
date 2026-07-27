@@ -6,6 +6,7 @@ import {
   type PointerHistoryGetRequest,
   type PointerHistoryRequest,
   type CookieSyncRequest,
+  type CookieConfigRequest,
 } from '@dom-pointer-mcp/shared/types';
 import logger from './logger';
 import ElementProcessor from './services/element-processor';
@@ -155,8 +156,21 @@ const messageHandler = async (
 ) => {
   if (type === PointerMessageType.COOKIE_SYNC) {
     const request = data as CookieSyncRequest;
-    const ack = services.cookieWriter.sync(request?.requestId, request?.cookies ?? []);
+    const ack = services.cookieWriter.sync(
+      request?.requestId,
+      request?.cookies ?? [],
+      request?.cookiePath,
+    );
     respond(PointerMessageType.COOKIE_SYNC_ACK, ack);
+    return;
+  }
+
+  if (type === PointerMessageType.COOKIE_CONFIG_REQUEST) {
+    const request = data as CookieConfigRequest;
+    respond(PointerMessageType.COOKIE_CONFIG_RESPONSE, {
+      requestId: request?.requestId,
+      ...services.cookieWriter.getConfigInfo(),
+    });
     return;
   }
 

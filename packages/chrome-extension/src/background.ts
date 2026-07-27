@@ -16,9 +16,13 @@ async function initialize() {
   // Create the service (no connection on startup)
   elementSender = new ElementSenderService();
 
-  // Auto-sync jd cookies to jdtcli via the MCP server.
-  cookieSync = new CookieSyncService(() => currentConfig.websocket.port);
-  cookieSync.start();
+  // Auto-sync jd cookies to jdtcli via the MCP server (only when enabled).
+  cookieSync = new CookieSyncService(() => ({
+    enabled: currentConfig.cookieSync.enabled,
+    cookiePath: currentConfig.cookieSync.cookiePath,
+    port: currentConfig.websocket.port,
+  }));
+  cookieSync.sync();
 
   logger.info('🚀 DOM Pointer MCP background script loaded', {
     enabled: currentConfig.enabled,
@@ -40,6 +44,9 @@ ConfigStorageService.onChange((newConfig: ExtensionConfig) => {
   } else {
     logger.info('❌ Extension disabled');
   }
+
+  // Start/stop cookie sync to match the (possibly toggled) cookieSync.enabled flag.
+  cookieSync?.sync();
 });
 
 // Listen for messages from content script

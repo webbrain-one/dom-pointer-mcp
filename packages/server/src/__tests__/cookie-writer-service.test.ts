@@ -99,4 +99,44 @@ describe('CookieWriterService', () => {
     expect(store['mydb.jdfmgt.com'].cookieHeader).toBe('rememberMe=keep');
     expect(store['xingyun.jd.com'].cookieHeader).toBe('sso=T');
   });
+
+  it('writes to a custom path and creates its parent dir', () => {
+    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['xingyun.jd.com'] }));
+    const customDir = path.join(TMP_HOME, 'custom', 'nested');
+    const customPath = path.join(customDir, 'ck.json');
+    const ack = svc.sync('r8', [cookie('sso', 'T', '.jd.com')], customPath);
+    expect(ack.success).toBe(true);
+    expect(fs.existsSync(customPath)).toBe(true);
+    const store = JSON.parse(fs.readFileSync(customPath, 'utf8'));
+    expect(store['xingyun.jd.com'].cookieHeader).toBe('sso=T');
+    // default cookies.json untouched
+    expect(fs.existsSync(COOKIES_PATH)).toBe(false);
+  });
+
+  it('custom path works even when ~/.jdtcli is absent', () => {
+    // no JDTCLI_DIR created
+    const customPath = path.join(TMP_HOME, 'elsewhere', 'ck.json');
+    const ack = svc.sync('r9', [cookie('sso', 'T', '.jd.com')], customPath);
+    expect(ack.success).toBe(true);
+    expect(fs.existsSync(customPath)).toBe(true);
+  });
+
+  describe('getConfigInfo', () => {
+    it('reports default path, live syncDomains, and jdtcli presence', () => {
+      fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+      fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['a.jd.com', 'b.jd.com'] }));
+      const info = svc.getConfigInfo();
+      expect(info.defaultCookiePath).toBe(COOKIES_PATH);
+      expect(info.syncDomains).toEqual(['a.jd.com', 'b.jd.com']);
+      expect(info.jdtcliInstalled).toBe(true);
+    });
+
+    it('falls back to built-in domains and reports jdtcli missing', () => {
+      // no JDTCLI_DIR
+      const info = svc.getConfigInfo();
+      expect(info.jdtcliInstalled).toBe(false);
+      expect(info.syncDomains).toContain('xingyun.jd.com');
+    });
+  });
 });

@@ -18,6 +18,12 @@ export default class PopupManagerService {
 
   private showHistoryDrawerInput: HTMLInputElement;
 
+  private cookieSyncInput: HTMLInputElement;
+
+  // Remembers the loaded cookieSync state so popup save preserves cookiePath
+  // (edited on the dedicated config page, not here) and can detect OFF→ON.
+  private loadedCookieSync = { enabled: false, cookiePath: '' };
+
   private portInput: HTMLInputElement;
 
   private triggerKeySelect: HTMLSelectElement;
@@ -63,6 +69,7 @@ export default class PopupManagerService {
     this.clearAfterSendInput = document.getElementById('clearAfterSend') as HTMLInputElement;
     this.captureScreenshotInput = document.getElementById('captureScreenshot') as HTMLInputElement;
     this.showHistoryDrawerInput = document.getElementById('showHistoryDrawer') as HTMLInputElement;
+    this.cookieSyncInput = document.getElementById('cookieSync') as HTMLInputElement;
     this.portInput = document.getElementById('port') as HTMLInputElement;
     this.triggerKeySelect = document.getElementById('triggerKey') as HTMLSelectElement;
     this.localeSelect = document.getElementById('locale') as HTMLSelectElement;
@@ -99,6 +106,7 @@ export default class PopupManagerService {
     document.getElementById('clearAfterSendLabel')!.textContent = t('popup.clearAfterSend');
     document.getElementById('captureScreenshotLabel')!.textContent = t('popup.captureScreenshot');
     document.getElementById('showHistoryDrawerLabel')!.textContent = t('popup.showHistoryDrawer');
+    document.getElementById('cookieSyncLabel')!.textContent = t('popup.cookieSync');
     document.getElementById('triggerKeyLabel')!.textContent = t('popup.triggerKey');
     document.getElementById('triggerKeyHint')!.textContent = t('popup.triggerKeyHint');
     document.getElementById('portLabel')!.textContent = t('popup.port');
@@ -165,6 +173,8 @@ export default class PopupManagerService {
       this.clearAfterSendInput.checked = config.behavior.clearAfterSend;
       this.captureScreenshotInput.checked = config.behavior.captureScreenshot;
       this.showHistoryDrawerInput.checked = config.behavior.showHistoryDrawer;
+      this.cookieSyncInput.checked = config.cookieSync.enabled;
+      this.loadedCookieSync = { ...config.cookieSync };
       this.portInput.value = config.websocket.port.toString();
       this.triggerKeySelect.value = config.trigger.modifierKey;
       this.localeSelect.value = config.locale;
@@ -204,6 +214,10 @@ export default class PopupManagerService {
         trigger: {
           modifierKey: this.triggerKeySelect.value as ModifierKey,
         },
+        cookieSync: {
+          enabled: this.cookieSyncInput.checked,
+          cookiePath: this.loadedCookieSync.cookiePath, // edited on config page
+        },
       };
 
       await ConfigStorageService.save(config);
@@ -213,6 +227,13 @@ export default class PopupManagerService {
 
       this.showStatus(t('popup.savedSuccess'), 'success');
       this.checkServer();
+
+      // Turning cookie sync ON opens the dedicated config page.
+      const turnedOn = this.cookieSyncInput.checked && !this.loadedCookieSync.enabled;
+      this.loadedCookieSync = { ...config.cookieSync };
+      if (turnedOn) {
+        chrome.tabs.create({ url: chrome.runtime.getURL('cookie-sync.html') });
+      }
     } catch (error) {
       this.showStatus(t('popup.saveError'), 'error');
       logger.error('Error saving config:', error);

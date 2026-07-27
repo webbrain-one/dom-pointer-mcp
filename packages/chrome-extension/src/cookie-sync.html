@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="cookie-sync.css">
+</head>
+<body class="cookie-sync-body">
+  <div class="container">
+    <header class="header">
+      <h1 id="title"></h1>
+    </header>
+
+    <p class="cs-intro" id="intro"></p>
+
+    <div class="cs-banner" id="banner" hidden></div>
+
+    <div class="field-group field-group-wide">
+      <label for="cookiePath" class="field-label" id="pathLabel"></label>
+      <input type="text" id="cookiePath" class="field-input" spellcheck="false" autocapitalize="off" autocomplete="off">
+      <span class="field-hint" id="pathHint"></span>
+      <div class="cs-path-warning" id="pathWarning" hidden></div>
+    </div>
+
+    <div class="field-group field-group-wide">
+      <span class="field-label" id="domainsLabel"></span>
+      <ul class="cs-domains" id="domains"></ul>
+    </div>
+
+    <div class="button-group">
+      <button type="button" id="saveBtn" class="btn btn-primary"></button>
+      <button type="button" id="resetBtn" class="btn btn-secondary"></button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script src="cookie-sync.js"></script>
+</body>
+</html>

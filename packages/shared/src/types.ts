@@ -186,6 +186,8 @@ export enum PointerMessageType {
   HISTORY_CLEAR_RESPONSE = 'history-clear-response',
   COOKIE_SYNC = 'cookie-sync',
   COOKIE_SYNC_ACK = 'cookie-sync-ack',
+  COOKIE_CONFIG_REQUEST = 'cookie-config-request',
+  COOKIE_CONFIG_RESPONSE = 'cookie-config-response',
 }
 
 export interface PointerMessage {
@@ -208,6 +210,8 @@ export interface SyncedCookie {
 export interface CookieSyncRequest {
   requestId: string;
   cookies: SyncedCookie[];
+  // Absolute path to write to; empty/omitted → server default (~/.jdtcli/cookies.json).
+  cookiePath?: string;
 }
 
 export interface CookieSyncAck {
@@ -216,6 +220,20 @@ export interface CookieSyncAck {
   reason?: string;
   syncedDomains: string[];
   counts: Record<string, number>;
+}
+
+export interface CookieConfigRequest {
+  requestId: string;
+}
+
+export interface CookieConfigResponse {
+  requestId: string;
+  // Absolute default cookie path (server-resolved ~/.jdtcli/cookies.json).
+  defaultCookiePath: string;
+  // syncDomains read live from jdtcli config (or server built-in defaults).
+  syncDomains: string[];
+  // Whether ~/.jdtcli exists (jdtcli installed).
+  jdtcliInstalled: boolean;
 }
 
 // Connection status for ElementSenderService

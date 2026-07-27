@@ -17,6 +17,7 @@ export default class ConfigStorageService {
           logger: { ...defaultConfig.logger, ...stored.logger },
           behavior: { ...defaultConfig.behavior, ...stored.behavior },
           trigger: { ...defaultConfig.trigger, ...stored.trigger },
+          cookieSync: { ...defaultConfig.cookieSync, ...stored.cookieSync },
         };
         logger.debug('📁 Config loaded from storage:', config);
         return config;

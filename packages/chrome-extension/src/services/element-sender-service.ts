@@ -10,6 +10,7 @@ import {
   PointerSelectionAck,
   SyncedCookie as CookieSyncPayload,
   CookieSyncAck,
+  CookieConfigResponse,
 } from '@dom-pointer-mcp/shared/types';
 import logger from '../utils/logger';
 
@@ -134,13 +135,24 @@ export class ElementSenderService {
   async syncCookies(
     cookies: CookieSyncPayload[],
     port: number,
+    cookiePath?: string,
   ): Promise<CookieSyncAck> {
     return this.sendRequest<CookieSyncAck>(
       PointerMessageType.COOKIE_SYNC,
       PointerMessageType.COOKIE_SYNC_ACK,
-      { cookies },
+      { cookies, cookiePath },
       port,
       { timeoutMessage: 'Cookie sync acknowledgment timeout' },
+    );
+  }
+
+  async requestCookieConfig(port: number): Promise<CookieConfigResponse> {
+    return this.sendRequest<CookieConfigResponse>(
+      PointerMessageType.COOKIE_CONFIG_REQUEST,
+      PointerMessageType.COOKIE_CONFIG_RESPONSE,
+      {},
+      port,
+      { timeoutMessage: 'Cookie config request timeout' },
     );
   }
 

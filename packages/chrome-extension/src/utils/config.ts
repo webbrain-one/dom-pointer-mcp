@@ -22,6 +22,11 @@ export interface ExtensionConfig {
   trigger: {
     modifierKey: ModifierKey;
   };
+  cookieSync: {
+    enabled: boolean;
+    // Absolute path the server writes cookies to. Empty = server default (~/.jdtcli/cookies.json).
+    cookiePath: string;
+  };
 }
 
 const config: ExtensionConfig = {
@@ -41,6 +46,10 @@ const config: ExtensionConfig = {
   },
   trigger: {
     modifierKey: 'Alt',
+  },
+  cookieSync: {
+    enabled: false,
+    cookiePath: '',
   },
 };
 

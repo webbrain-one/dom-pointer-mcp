@@ -24,26 +24,59 @@ function cookieAppliesToAnyTarget(cookieDomain: string): boolean {
   );
 }
 
+interface CookieSyncSettings {
+  enabled: boolean;
+  cookiePath: string;
+  port: number;
+}
+
 export class CookieSyncService {
   private sender: ElementSenderService;
 
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private getPort: () => number;
+  private getSettings: () => CookieSyncSettings;
 
-  constructor(getPort: () => number) {
+  private listener: ((c: chrome.cookies.CookieChangeInfo) => void) | null = null;
+
+  constructor(getSettings: () => CookieSyncSettings) {
     this.sender = new ElementSenderService();
-    this.getPort = getPort;
+    this.getSettings = getSettings;
   }
 
-  // Register onChanged listener + push once at startup.
-  public start(): void {
-    chrome.cookies.onChanged.addListener((changeInfo) => {
-      const domain = changeInfo.cookie?.domain;
-      if (!domain || !cookieAppliesToAnyTarget(domain)) return; // first-layer denoise
-      this.scheduleSync();
-    });
-    this.scheduleSync();
+  // Called on startup and whenever config changes. Registers/unregisters the
+  // onChanged listener based on the current enabled flag, and pushes once when
+  // transitioning to enabled.
+  public sync(): void {
+    const { enabled } = this.getSettings();
+    if (enabled) {
+      this.enable();
+    } else {
+      this.disable();
+    }
+  }
+
+  private enable(): void {
+    if (!this.listener) {
+      this.listener = (changeInfo) => {
+        const domain = changeInfo.cookie?.domain;
+        if (!domain || !cookieAppliesToAnyTarget(domain)) return; // first-layer denoise
+        this.scheduleSync();
+      };
+      chrome.cookies.onChanged.addListener(this.listener);
+    }
+    this.scheduleSync(); // push once now
+  }
+
+  private disable(): void {
+    if (this.listener) {
+      chrome.cookies.onChanged.removeListener(this.listener);
+      this.listener = null;
+    }
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
   }
 
   private scheduleSync(): void {
@@ -57,6 +90,8 @@ export class CookieSyncService {
   }
 
   private async pushNow(): Promise<void> {
+    const { enabled, cookiePath, port } = this.getSettings();
+    if (!enabled) return; // guard against a queued push after disable
     const all = await chrome.cookies.getAll({});
     const cookies: SyncedCookie[] = all.map((c) => ({
       name: c.name,
@@ -68,7 +103,7 @@ export class CookieSyncService {
       expirationDate: c.expirationDate,
     }));
     if (cookies.length === 0) return;
-    const ack = await this.sender.syncCookies(cookies, this.getPort());
+    const ack = await this.sender.syncCookies(cookies, port, cookiePath);
     if (ack.success) {
       logger.info(
         `🍪 Cookie sync ok: ${ack.syncedDomains.length ? ack.syncedDomains.join(', ') : 'no changes'}`,

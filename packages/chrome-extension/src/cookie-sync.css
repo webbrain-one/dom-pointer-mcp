@@ -1,0 +1,60 @@
+.cookie-sync-body {
+  width: 480px;
+  min-height: 320px;
+}
+
+.cs-intro {
+  margin: 4px 2px 12px;
+  color: #52606d;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.cs-banner {
+  margin: 0 2px 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  background-color: #fff4e5;
+  color: #8a5300;
+  border: 1px solid #ffd8a8;
+}
+
+.cs-path-warning {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  background-color: #fff4e5;
+  color: #8a5300;
+  border: 1px solid #ffd8a8;
+}
+
+.cs-domains {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 6px;
+  background-color: #eef1f4;
+  border: 1px solid #dbe1e8;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.cs-domains li {
+  padding: 3px 0;
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #1f2933;
+}
+
+.cs-domains li + li {
+  border-top: 1px solid #dfe4ea;
+}
+
+.cs-domains.cs-empty {
+  color: #7b8794;
+  font-style: italic;
+}

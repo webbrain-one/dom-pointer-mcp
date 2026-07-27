@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SyncedCookie, CookieSyncAck } from '@dom-pointer-mcp/shared/types';
+import { SyncedCookie, CookieSyncAck, CookieConfigResponse } from '@dom-pointer-mcp/shared/types';
 import logger from '../logger';
 
 // Writes jdtcli's ~/.jdtcli/cookies.json from cookies pushed by the browser extension.
@@ -12,7 +12,7 @@ import logger from '../logger';
 
 const JDTCLI_DIR = path.join(os.homedir(), '.jdtcli');
 const CONFIG_PATH = path.join(JDTCLI_DIR, 'config.json');
-const COOKIES_PATH = path.join(JDTCLI_DIR, 'cookies.json');
+const DEFAULT_COOKIES_PATH = path.join(JDTCLI_DIR, 'cookies.json');
 
 const DEFAULT_SYNC_DOMAINS = [
   'mydb.jdfmgt.com',
@@ -52,20 +52,30 @@ export default class CookieWriterService {
     return DEFAULT_SYNC_DOMAINS;
   }
 
-  private loadStore(): CookieStore {
+  private loadStore(cookiesPath: string): CookieStore {
     try {
-      return JSON.parse(fs.readFileSync(COOKIES_PATH, 'utf8')) as CookieStore;
+      return JSON.parse(fs.readFileSync(cookiesPath, 'utf8')) as CookieStore;
     } catch (_) {
       return {};
     }
   }
 
-  private saveStore(store: CookieStore): void {
-    fs.writeFileSync(COOKIES_PATH, `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
+  private saveStore(cookiesPath: string, store: CookieStore): void {
+    fs.writeFileSync(cookiesPath, `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
+  }
+
+  // Config for the extension's cookie-sync options page.
+  public getConfigInfo(): Omit<CookieConfigResponse, 'requestId'> {
+    return {
+      defaultCookiePath: DEFAULT_COOKIES_PATH,
+      syncDomains: this.loadSyncDomains(),
+      jdtcliInstalled: fs.existsSync(JDTCLI_DIR),
+    };
   }
 
   // Returns the ack payload; never throws (best-effort background sync).
-  public sync(requestId: string, cookies: SyncedCookie[]): CookieSyncAck {
+  // cookiePath: absolute target path; empty/omitted → default ~/.jdtcli/cookies.json.
+  public sync(requestId: string, cookies: SyncedCookie[], cookiePath?: string): CookieSyncAck {
     const emptyAck = (success: boolean, reason?: string): CookieSyncAck => ({
       requestId,
       success,
@@ -74,9 +84,24 @@ export default class CookieWriterService {
       counts: {},
     });
 
-    // Do not create ~/.jdtcli if jdtcli isn't installed.
-    if (!fs.existsSync(JDTCLI_DIR)) {
-      return emptyAck(false, 'jdtcli-not-installed');
+    const targetPath = cookiePath && cookiePath.trim() ? cookiePath.trim() : DEFAULT_COOKIES_PATH;
+
+    // Guard the default (~/.jdtcli): don't create it if jdtcli isn't installed.
+    // For a custom path, ensure its parent dir exists.
+    if (targetPath === DEFAULT_COOKIES_PATH) {
+      if (!fs.existsSync(JDTCLI_DIR)) {
+        return emptyAck(false, 'jdtcli-not-installed');
+      }
+    } else {
+      const dir = path.dirname(targetPath);
+      if (!fs.existsSync(dir)) {
+        try {
+          fs.mkdirSync(dir, { recursive: true });
+        } catch (err) {
+          logger.error('Failed to create cookie dir:', (err as Error).message);
+          return emptyAck(false, 'mkdir-failed');
+        }
+      }
     }
 
     if (!Array.isArray(cookies) || cookies.length === 0) {
@@ -84,7 +109,7 @@ export default class CookieWriterService {
     }
 
     const syncDomains = this.loadSyncDomains();
-    const store = this.loadStore();
+    const store = this.loadStore(targetPath);
     const syncedDomains: string[] = [];
     const counts: Record<string, number> = {};
     let changed = false;
@@ -114,9 +139,9 @@ export default class CookieWriterService {
 
     if (changed) {
       try {
-        this.saveStore(store);
+        this.saveStore(targetPath, store);
       } catch (err) {
-        logger.error('Failed to write jdtcli cookies.json:', (err as Error).message);
+        logger.error('Failed to write cookies file:', (err as Error).message);
         return emptyAck(false, 'write-failed');
       }
     }
