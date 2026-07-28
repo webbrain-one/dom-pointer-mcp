@@ -228,16 +228,21 @@ export async function handleBrowserMessage(
 ): Promise<void> {
   const T = PointerMessageType;
 
+  // jdtcli clients only ever send BROWSER_CMD; any other message on this
+  // connection-level channel originates from the extension → mark its socket
+  // so the server knows where to forward commands (spec §三.b).
+  if (type !== T.BROWSER_CMD) {
+    ctx.markExtension();
+  }
+
   if (type === T.BROWSER_EVENT) {
     const ev = data as BrowserEvent;
-    ctx.markExtension();
     if (ev?.entry) services.session.recordNetwork(ev.tabId, ev.entry);
     return;
   }
 
   if (type === T.BROWSER_RESULT) {
     const res = data as BrowserResult;
-    ctx.markExtension();
     const reply = services.pending.get(res.requestId);
     if (reply) {
       services.pending.delete(res.requestId);

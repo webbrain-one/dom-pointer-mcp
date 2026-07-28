@@ -3,12 +3,14 @@ import BrowserSessionService from '../services/browser-session-service';
 
 function makeCtx() {
   const replied: any[] = []; const toExt: any[] = [];
-  return {
+  const ctx: any = {
     replied, toExt,
+    markedCount: 0,
     replyToSender: (t: string, d: any) => replied.push({ t, d }),
     sendToExtension: (t: string, d: any) => { toExt.push({ t, d }); return true; },
-    markExtension: () => {},
+    markExtension: () => { ctx.markedCount += 1; },
   };
+  return ctx;
 }
 
 describe('handleBrowserMessage', () => {
@@ -32,7 +34,7 @@ describe('handleBrowserMessage', () => {
     await handleBrowserMessage('browser-cmd',
       { requestId: 'n1', action: 'navigate', tabId: 7, args: { url: 'https://x' } },
       ctx, { session, pending, ws: null });
-    expect(ctx.toExt.find(m => m.d.requestId === 'n1')).toBeTruthy();
+    expect(ctx.toExt.find((m: any) => m.d.requestId === 'n1')).toBeTruthy();
     expect(pending.has('n1')).toBe(true);
   });
 
@@ -63,5 +65,21 @@ describe('handleBrowserMessage', () => {
       { requestId: 'x', action: 'click', args: {} }, ctx,
       { session: new BrowserSessionService(), pending: new Map(), ws: null });
     expect(ctx.replied[0].d).toMatchObject({ success: false, error: 'extension-not-connected' });
+  });
+
+  it('非 browser-cmd 消息（如 cookie-sync）即视为扩展来源，标记 socket', async () => {
+    const ctx = makeCtx();
+    await handleBrowserMessage('cookie-sync',
+      { requestId: 'cs1', cookies: [] }, ctx,
+      { session: new BrowserSessionService(), pending: new Map(), ws: null });
+    expect(ctx.markedCount).toBe(1);
+  });
+
+  it('browser-cmd 不会标记扩展 socket', async () => {
+    const ctx = makeCtx();
+    await handleBrowserMessage('browser-cmd',
+      { requestId: 'r1', action: 'status' }, ctx,
+      { session: new BrowserSessionService(), pending: new Map(), ws: null });
+    expect(ctx.markedCount).toBe(0);
   });
 });
