@@ -76,6 +76,18 @@ async function initialize() {
 
 const ready = initialize();
 
+// MV3 心跳：Chrome 会在空闲时回收 service worker，连带销毁 WS。alarms 是官方的周期
+// 唤醒机制——每次触发都唤醒 SW 并（重新）建连，让 server 始终能下发 BROWSER_CMD。
+// 监听器注册在顶层，SW 每次重启都会重新登记；建连是幂等的（已连则直接返回）。
+const KEEPALIVE_ALARM = 'dpm-keepalive';
+chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name !== KEEPALIVE_ALARM) return;
+  ready
+    .then(() => elementSender.connect(currentConfig.websocket.port))
+    .catch((err) => logger.warn('keepalive reconnect failed:', err));
+});
+
 // Listen for config changes
 ConfigStorageService.onChange((newConfig: ExtensionConfig) => {
   logger.info('⚙️ Config changed:', newConfig);
