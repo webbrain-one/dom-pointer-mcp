@@ -188,6 +188,9 @@ export enum PointerMessageType {
   COOKIE_SYNC_ACK = 'cookie-sync-ack',
   COOKIE_CONFIG_REQUEST = 'cookie-config-request',
   COOKIE_CONFIG_RESPONSE = 'cookie-config-response',
+  BROWSER_CMD = 'browser-cmd',
+  BROWSER_RESULT = 'browser-result',
+  BROWSER_EVENT = 'browser-event',
 }
 
 export interface PointerMessage {
@@ -234,6 +237,37 @@ export interface CookieConfigResponse {
   syncDomains: string[];
   // Whether ~/.jdtcli exists (jdtcli installed).
   jdtcliInstalled: boolean;
+}
+
+export interface BrowserCommand {
+  requestId: string;
+  action: string;
+  tabId?: number;
+  args?: Record<string, any>;
+}
+
+export interface BrowserResult {
+  requestId: string;
+  success: boolean;
+  result?: any;
+  error?: string;
+}
+
+export interface NetworkEntry {
+  reqId: string;
+  url: string;
+  method: string;
+  status?: number;
+  type?: string;      // CDP resourceType: XHR/Fetch/Document/...
+  mimeType?: string;
+  startedAt: number;  // ms epoch
+  finishedAt?: number;
+}
+
+export interface BrowserEvent {
+  tabId: number;
+  kind: 'network';
+  entry: NetworkEntry;
 }
 
 // Connection status for ElementSenderService
