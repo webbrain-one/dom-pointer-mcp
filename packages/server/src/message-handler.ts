@@ -7,12 +7,16 @@ import {
   type PointerHistoryRequest,
   type CookieSyncRequest,
   type CookieConfigRequest,
+  type BrowserCommand,
+  type BrowserResult,
+  type BrowserEvent,
 } from '@dom-pointer-mcp/shared/types';
 import logger from './logger';
 import ElementProcessor from './services/element-processor';
 import SharedStateService from './services/shared-state-service';
 import ScreenshotStorageService from './services/screenshot-storage-service';
 import CookieWriterService from './services/cookie-writer-service';
+import BrowserSessionService from './services/browser-session-service';
 import { SharedState, SharedStateData, ProcessedPointedSelection } from './types';
 import { formatLocalTimestamp } from './utils/time';
 
@@ -203,3 +207,102 @@ const messageHandler = async (
 };
 
 export default messageHandler;
+
+interface BrowserCtx {
+  replyToSender: (type: string, data: any) => void;
+  sendToExtension: (type: string, data: any) => boolean;
+  markExtension: () => void;
+}
+
+interface BrowserServices {
+  session: BrowserSessionService;
+  pending: Map<string, (type: string, data: any) => void>;
+  ws: any;
+}
+
+export async function handleBrowserMessage(
+  type: string,
+  data: any,
+  ctx: BrowserCtx,
+  services: BrowserServices,
+): Promise<void> {
+  const T = PointerMessageType;
+
+  if (type === T.BROWSER_EVENT) {
+    const ev = data as BrowserEvent;
+    ctx.markExtension();
+    if (ev?.entry) services.session.recordNetwork(ev.tabId, ev.entry);
+    return;
+  }
+
+  if (type === T.BROWSER_RESULT) {
+    const res = data as BrowserResult;
+    ctx.markExtension();
+    const reply = services.pending.get(res.requestId);
+    if (reply) {
+      services.pending.delete(res.requestId);
+      reply(T.BROWSER_RESULT, res);
+    }
+    return;
+  }
+
+  if (type === T.BROWSER_CMD) {
+    const cmd = data as BrowserCommand;
+    const reply = (ok: boolean, extra: any = {}) => ctx.replyToSender(
+      T.BROWSER_RESULT,
+      { requestId: cmd.requestId, success: ok, ...extra },
+    );
+
+    if (cmd.action === 'status') {
+      const s = services.session.getSession();
+      reply(true, {
+        result: {
+          session: s,
+          bufferSize: services.session.queryNetwork({ limit: 9999 }).length,
+        },
+      });
+      return;
+    }
+
+    if (cmd.action === 'attach') {
+      const tabId = cmd.tabId ?? services.session.getSession()?.tabId;
+      if (typeof tabId !== 'number') {
+        reply(false, { error: 'no-tab' });
+        return;
+      }
+      services.session.startSession(tabId);
+      // Fall through to forward to extension
+    }
+
+    if (cmd.action === 'detach') {
+      services.session.endSession();
+      // Fall through to forward to extension
+    }
+
+    if (cmd.action === 'network') {
+      reply(true, { result: services.session.queryNetwork(cmd.args || {}) });
+      return;
+    }
+
+    if (cmd.action === 'network-get') {
+      const entry = services.session.getEntry(cmd.args?.reqId);
+      if (!entry) {
+        reply(false, { error: 'req-not-found' });
+        return;
+      }
+      if (!cmd.args?.body) {
+        reply(true, { result: entry });
+        return;
+      }
+      // Fall through to forward for body fetch
+    }
+
+    // Forward to extension
+    const sent = ctx.sendToExtension(T.BROWSER_CMD, cmd);
+    if (!sent) {
+      reply(false, { error: 'extension-not-connected' });
+      return;
+    }
+    services.pending.set(cmd.requestId, ctx.replyToSender);
+  }
+}

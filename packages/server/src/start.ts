@@ -4,8 +4,9 @@ import SharedStateService from './services/shared-state-service';
 import ElementProcessor from './services/element-processor';
 import ScreenshotStorageService from './services/screenshot-storage-service';
 import CookieWriterService from './services/cookie-writer-service';
+import BrowserSessionService from './services/browser-session-service';
 import logger from './logger';
-import messageHandler from './message-handler';
+import messageHandler, { handleBrowserMessage } from './message-handler';
 
 let sharedState: SharedStateService;
 let wsService: WebSocketService;
@@ -13,6 +14,8 @@ let mcpService: MCPService;
 let elementProcessor: ElementProcessor;
 let screenshotStorage: ScreenshotStorageService;
 let cookieWriter: CookieWriterService;
+let browserSession: BrowserSessionService;
+const pendingBrowserCmds: Map<string, (type: string, data: any) => void> = new Map();
 
 function initializeServices(port: string | number): void {
   sharedState = new SharedStateService();
@@ -21,6 +24,7 @@ function initializeServices(port: string | number): void {
   elementProcessor = new ElementProcessor();
   screenshotStorage = new ScreenshotStorageService();
   cookieWriter = new CookieWriterService();
+  browserSession = new BrowserSessionService();
 }
 
 function setupMessageHandler(): void {
@@ -32,6 +36,12 @@ function setupMessageHandler(): void {
       cookieWriter,
     }),
   );
+  wsService.registerConnectionMessageHandler((type, data, ctx) => handleBrowserMessage(
+    type,
+    data,
+    ctx,
+    { session: browserSession, pending: pendingBrowserCmds, ws: null },
+  ));
 }
 
 function performCleanup(): void {
