@@ -44,12 +44,10 @@ async function initialize() {
     const port = currentConfig.websocket.port;
     if (cmd?.action === 'attach' && typeof cmd.tabId === 'number') {
       sessionTabs.add(cmd.tabId);
-      elementSender.keepAlive(true);
     }
     const res = await runner.run(cmd);
     if (cmd?.action === 'detach' && typeof cmd.tabId === 'number') {
       sessionTabs.delete(cmd.tabId);
-      if (!sessionTabs.size) elementSender.keepAlive(false);
     }
     try {
       await elementSender.sendBrowserResult({ requestId: cmd?.requestId, ...res }, port);
@@ -60,9 +58,11 @@ async function initialize() {
 
   dbg.onDetached((tabId) => {
     sessionTabs.delete(tabId);
-    if (!sessionTabs.size) elementSender.keepAlive(false);
   });
 
+  // 常驻保活：单发命令（navigate/click/screenshot/tabs 等无会话）也需要 WS 一直挂着，
+  // 让 server 能随时下发 BROWSER_CMD；MV3 SW 被彻底回收时 RWS 会在下次唤醒后自动重连。
+  elementSender.keepAlive(true);
   // 主动建连，让 server 记住扩展 socket，才能主动下发 BROWSER_CMD
   elementSender.connect(currentConfig.websocket.port).catch((err) => {
     logger.warn('initial ws connect failed:', err);
