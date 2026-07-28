@@ -92,7 +92,17 @@ export default class BrowserActionRunner {
             await this.dbg.send(tabId, 'Emulation.setDeviceMetricsOverride',
               { width: a.width, height: a.height, deviceScaleFactor: a.dsf || 0, mobile: !!a.mobile });
             return { width: a.width, height: a.height };
-          // reload/back/forward/dialog → Task 7
+          case 'reload':
+            await this.dbg.send(tabId, 'Page.enable');
+            await this.dbg.send(tabId, 'Page.reload', {});
+            return { reloaded: tabId };
+          case 'back': await chrome.tabs.goBack(tabId); return { back: tabId };
+          case 'forward': await chrome.tabs.goForward(tabId); return { forward: tabId };
+          case 'dialog':
+            await this.dbg.send(tabId, 'Page.enable');
+            await this.dbg.send(tabId, 'Page.handleJavaScriptDialog',
+              { accept: a.accept !== false, promptText: a.text });
+            return { dialog: a.accept !== false ? 'accept' : 'dismiss' };
           default: throw new Error(`unknown-action: ${cmd.action}`);
         }
       });
