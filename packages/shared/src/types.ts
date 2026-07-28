@@ -259,7 +259,7 @@ export interface NetworkEntry {
   url?: string;
   method?: string;
   status?: number;
-  type?: string;      // CDP resourceType: XHR/Fetch/Document/...
+  type?: string; // CDP resourceType: XHR/Fetch/Document/...
   mimeType?: string;
   startedAt?: number; // ms epoch（仅 requestWillBeSent 提供，后续事件合并时保留）
   finishedAt?: number;

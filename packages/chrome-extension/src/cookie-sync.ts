@@ -1,7 +1,7 @@
+import { CookieConfigResponse } from '@dom-pointer-mcp/shared/types';
 import { setLocale, t } from './i18n';
 import ConfigStorageService from './services/config-storage-service';
 import { ElementSenderService } from './services/element-sender-service';
-import { CookieConfigResponse } from '@dom-pointer-mcp/shared/types';
 import logger from './utils/logger';
 
 // Cookie sync config page: shows the default cookie path (editable) and the
@@ -31,11 +31,11 @@ function renderDomains(domains: string[]): void {
     list.appendChild(li);
     return;
   }
-  for (const d of domains) {
+  domains.forEach((d) => {
     const li = document.createElement('li');
     li.textContent = d;
     list.appendChild(li);
-  }
+  });
 }
 
 function updatePathWarning(): void {
@@ -64,43 +64,6 @@ function showBanner(message: string): void {
   banner.hidden = false;
 }
 
-async function init(): Promise<void> {
-  const config = await ConfigStorageService.load();
-  setLocale(config.locale);
-  applyLocaleToUI();
-
-  const pathInput = el<HTMLInputElement>('cookiePath');
-  pathInput.value = config.cookieSync.cookiePath || '';
-  pathInput.placeholder = defaultCookiePath;
-  pathInput.addEventListener('input', updatePathWarning);
-
-  // Fetch defaults + live syncDomains from the server.
-  const sender = new ElementSenderService();
-  const port = config.websocket.port;
-  try {
-    const info: CookieConfigResponse = await sender.requestCookieConfig(port);
-    defaultCookiePath = info.defaultCookiePath || defaultCookiePath;
-    pathInput.placeholder = defaultCookiePath;
-    if (!pathInput.value) pathInput.value = defaultCookiePath;
-    renderDomains(info.syncDomains);
-    if (!info.jdtcliInstalled) {
-      showBanner(t('cookieSync.jdtcliMissing'));
-    }
-  } catch (err) {
-    logger.warn('Cookie config request failed:', (err as Error).message);
-    showBanner(t('cookieSync.serverUnreachable', { port }));
-    if (!pathInput.value) pathInput.value = defaultCookiePath;
-    renderDomains([]);
-  }
-  updatePathWarning();
-
-  el('saveBtn').addEventListener('click', () => { void save(); });
-  el('resetBtn').addEventListener('click', () => {
-    pathInput.value = defaultCookiePath;
-    updatePathWarning();
-  });
-}
-
 async function save(): Promise<void> {
   try {
     const pathInput = el<HTMLInputElement>('cookiePath');
@@ -120,4 +83,45 @@ async function save(): Promise<void> {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => { void init(); });
+async function init(): Promise<void> {
+  const config = await ConfigStorageService.load();
+  setLocale(config.locale);
+  applyLocaleToUI();
+
+  const pathInput = el<HTMLInputElement>('cookiePath');
+  pathInput.value = config.cookieSync.cookiePath || '';
+  pathInput.placeholder = defaultCookiePath;
+  pathInput.addEventListener('input', updatePathWarning);
+
+  // Fetch defaults + live syncDomains from the server.
+  const sender = new ElementSenderService();
+  const { port } = config.websocket;
+  try {
+    const info: CookieConfigResponse = await sender.requestCookieConfig(port);
+    defaultCookiePath = info.defaultCookiePath || defaultCookiePath;
+    pathInput.placeholder = defaultCookiePath;
+    if (!pathInput.value) pathInput.value = defaultCookiePath;
+    renderDomains(info.syncDomains);
+    if (!info.jdtcliInstalled) {
+      showBanner(t('cookieSync.jdtcliMissing'));
+    }
+  } catch (err) {
+    logger.warn('Cookie config request failed:', (err as Error).message);
+    showBanner(t('cookieSync.serverUnreachable', { port }));
+    if (!pathInput.value) pathInput.value = defaultCookiePath;
+    renderDomains([]);
+  }
+  updatePathWarning();
+
+  el('saveBtn').addEventListener('click', () => {
+    save().catch((err) => logger.error('Save cookie sync config failed:', err));
+  });
+  el('resetBtn').addEventListener('click', () => {
+    pathInput.value = defaultCookiePath;
+    updatePathWarning();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  init().catch((err) => logger.error('Cookie sync init failed:', err));
+});

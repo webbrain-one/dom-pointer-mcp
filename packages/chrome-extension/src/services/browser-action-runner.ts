@@ -1,5 +1,5 @@
-import DebuggerService from './debugger-service';
 import { BrowserCommand } from '@dom-pointer-mcp/shared/types';
+import DebuggerService from './debugger-service';
 
 export default class BrowserActionRunner {
   netCapture: any; // 注入（Task 8）
@@ -21,8 +21,7 @@ export default class BrowserActionRunner {
   private async withTab<T>(tabId: number, fn: () => Promise<T>): Promise<T> {
     const persistent = this.opts.isSessionTab(tabId) || this.dbg.isAttached(tabId);
     if (!persistent) await this.dbg.attach(tabId);
-    try { return await fn(); }
-    finally { if (!persistent) await this.dbg.detach(tabId); }
+    try { return await fn(); } finally { if (!persistent) await this.dbg.detach(tabId); }
   }
 
   async run(cmd: BrowserCommand): Promise<{ success: boolean; result?: any; error?: string }> {
@@ -31,7 +30,12 @@ export default class BrowserActionRunner {
       // 不需 attach 的管理动作（Task 7 补全其余）
       if (cmd.action === 'tabs') {
         const tabs = await chrome.tabs.query({});
-        return { success: true, result: tabs.map((t) => ({ id: t.id, url: t.url, title: t.title, active: t.active })) };
+        return {
+          success: true,
+          result: tabs.map((t) => ({
+            id: t.id, url: t.url, title: t.title, active: t.active,
+          })),
+        };
       }
       if (cmd.action === 'newtab') {
         const t = await chrome.tabs.create({ url: a.url });
@@ -50,8 +54,11 @@ export default class BrowserActionRunner {
             await this.dbg.send(tabId, 'Page.navigate', { url: a.url });
             return { url: a.url };
           case 'evaluate': {
-            const r = await this.dbg.send(tabId, 'Runtime.evaluate',
-              { expression: a.expression, returnByValue: true, awaitPromise: true });
+            const r = await this.dbg.send(
+              tabId,
+              'Runtime.evaluate',
+              { expression: a.expression, returnByValue: true, awaitPromise: true },
+            );
             return r?.result?.value ?? null;
           }
           case 'content': {
@@ -68,8 +75,13 @@ export default class BrowserActionRunner {
             return { key: a.key };
           case 'hover': return this.hoverSelector(tabId, a.selector);
           case 'scroll':
-            await this.dbg.send(tabId, 'Input.dispatchMouseEvent',
-              { type: 'mouseWheel', x: 10, y: 10, deltaX: a.dx || 0, deltaY: a.dy ?? 600 });
+            await this.dbg.send(
+              tabId,
+              'Input.dispatchMouseEvent',
+              {
+                type: 'mouseWheel', x: 10, y: 10, deltaX: a.dx || 0, deltaY: a.dy ?? 600,
+              },
+            );
             return { dy: a.dy ?? 600 };
           case 'screenshot': {
             const r = await this.dbg.send(tabId, 'Page.captureScreenshot', { format: 'png' });
@@ -83,14 +95,22 @@ export default class BrowserActionRunner {
             await this.dbg.send(tabId, 'DOM.enable');
             const doc = await this.dbg.send(tabId, 'DOM.getDocument', {});
             const node = await this.dbg.send(tabId, 'DOM.querySelector', { nodeId: doc.root.nodeId, selector: a.selector });
-            await this.dbg.send(tabId, 'DOM.setFileInputFiles',
-              { nodeId: node.nodeId, files: Array.isArray(a.files) ? a.files : [a.file] });
+            await this.dbg.send(
+              tabId,
+              'DOM.setFileInputFiles',
+              { nodeId: node.nodeId, files: Array.isArray(a.files) ? a.files : [a.file] },
+            );
             return { uploaded: a.files || a.file };
           }
           case 'emulate':
             if (a.reset) { await this.dbg.send(tabId, 'Emulation.clearDeviceMetricsOverride'); return { reset: true }; }
-            await this.dbg.send(tabId, 'Emulation.setDeviceMetricsOverride',
-              { width: a.width, height: a.height, deviceScaleFactor: a.dsf || 0, mobile: !!a.mobile });
+            await this.dbg.send(
+              tabId,
+              'Emulation.setDeviceMetricsOverride',
+              {
+                width: a.width, height: a.height, deviceScaleFactor: a.dsf || 0, mobile: !!a.mobile,
+              },
+            );
             return { width: a.width, height: a.height };
           case 'reload':
             await this.dbg.send(tabId, 'Page.enable');
@@ -100,8 +120,11 @@ export default class BrowserActionRunner {
           case 'forward': await chrome.tabs.goForward(tabId); return { forward: tabId };
           case 'dialog':
             await this.dbg.send(tabId, 'Page.enable');
-            await this.dbg.send(tabId, 'Page.handleJavaScriptDialog',
-              { accept: a.accept !== false, promptText: a.text });
+            await this.dbg.send(
+              tabId,
+              'Page.handleJavaScriptDialog',
+              { accept: a.accept !== false, promptText: a.text },
+            );
             return { dialog: a.accept !== false ? 'accept' : 'dismiss' };
           case 'attach':
             await this.dbg.attach(tabId);
@@ -138,8 +161,12 @@ export default class BrowserActionRunner {
 
   private async clickSelector(tabId: number, selector: string) {
     const { x, y } = await this.nodeCenter(tabId, selector);
-    await this.dbg.send(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-    await this.dbg.send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    await this.dbg.send(tabId, 'Input.dispatchMouseEvent', {
+      type: 'mousePressed', x, y, button: 'left', clickCount: 1,
+    });
+    await this.dbg.send(tabId, 'Input.dispatchMouseEvent', {
+      type: 'mouseReleased', x, y, button: 'left', clickCount: 1,
+    });
     return { clicked: selector };
   }
 
@@ -158,10 +185,13 @@ export default class BrowserActionRunner {
   private async waitFor(tabId: number, a: any) {
     const deadline = Date.now() + (a.timeoutMs || 10000);
     while (Date.now() < deadline) {
-      const r = await this.dbg.send(tabId, 'Runtime.evaluate',
-        { expression: `!!document.querySelector(${JSON.stringify(a.selector)})`, returnByValue: true });
+      const r = await this.dbg.send(
+        tabId,
+        'Runtime.evaluate',
+        { expression: `!!document.querySelector(${JSON.stringify(a.selector)})`, returnByValue: true },
+      );
       if (r?.result?.value) return { found: a.selector };
-      await new Promise((res) => setTimeout(res, 300));
+      await new Promise((res) => { setTimeout(res, 300); });
     }
     throw new Error(`waitfor timeout: ${a.selector}`);
   }

@@ -297,6 +297,7 @@ export default class HistoryDrawerService {
   }
 
   private async clearHistory(selectionId?: string): Promise<void> {
+    // eslint-disable-next-line no-alert
     const confirmed = window.confirm(
       selectionId ? t('history.confirmDelete') : t('history.confirmClearAll'),
     );

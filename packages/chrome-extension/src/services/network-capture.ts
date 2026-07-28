@@ -1,8 +1,10 @@
-import DebuggerService from './debugger-service';
 import { NetworkEntry } from '@dom-pointer-mcp/shared/types';
+import DebuggerService from './debugger-service';
+
+type DebuggerEventHandler = (source: any, method: string, params: any) => void;
 
 export default class NetworkCapture {
-  private listeners = new Map<number, (source: any, method: string, params: any) => void>();
+  private listeners = new Map<number, DebuggerEventHandler>();
 
   constructor(private dbg: DebuggerService) {}
 

@@ -114,17 +114,17 @@ export default class CookieWriterService {
     const counts: Record<string, number> = {};
     let changed = false;
 
-    for (const target of syncDomains) {
+    syncDomains.forEach((target) => {
       const applicable = cookies.filter(
         (c) => c.domain && CookieWriterService.cookieAppliesTo(target, c.domain),
       );
-      if (applicable.length === 0) continue;
+      if (applicable.length === 0) return;
 
       const cookieHeader = applicable.map((c) => `${c.name}=${c.value}`).join('; ');
       const existing = store[target];
 
       // Idempotent: skip domains whose header is unchanged (don't touch capturedAt).
-      if (existing && existing.cookieHeader === cookieHeader) continue;
+      if (existing && existing.cookieHeader === cookieHeader) return;
 
       store[target] = {
         ...existing, // preserve extra fields (e.g. logbook `erp`)
@@ -135,7 +135,7 @@ export default class CookieWriterService {
       syncedDomains.push(target);
       counts[target] = applicable.length;
       changed = true;
-    }
+    });
 
     if (changed) {
       try {
@@ -148,6 +148,8 @@ export default class CookieWriterService {
 
     // Log domain names + counts only — never cookie values.
     logger.info(`🍪 Cookie sync: ${syncedDomains.length ? syncedDomains.join(', ') : 'no changes'}`);
-    return { requestId, success: true, syncedDomains, counts };
+    return {
+      requestId, success: true, syncedDomains, counts,
+    };
   }
 }

@@ -3,7 +3,9 @@ import WebSocketService from '../../services/websocket-service';
 // 用假 socket 验证路由逻辑（不起真 WSS）
 function fakeSocket() {
   const sent: any[] = [];
-  return { sent, send: (s: string) => sent.push(JSON.parse(s)), on: () => {}, readyState: 1 };
+  return {
+    sent, send: (s: string) => sent.push(JSON.parse(s)), on: () => {}, readyState: 1,
+  };
 }
 
 describe('WebSocketService routing', () => {

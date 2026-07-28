@@ -9,7 +9,7 @@ export default class DebuggerService {
 
   constructor() {
     chrome.debugger.onDetach.addListener((source, reason) => {
-      const tabId = source.tabId;
+      const { tabId } = source;
       if (typeof tabId === 'number') {
         this.attached.delete(tabId);
         logger.info(`🔌 debugger detached from tab ${tabId}: ${reason}`);
@@ -26,7 +26,10 @@ export default class DebuggerService {
     if (this.attached.has(tabId)) return;
     await new Promise<void>((resolve, reject) => {
       chrome.debugger.attach({ tabId }, PROTOCOL, () => {
-        if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
         this.attached.add(tabId);
         resolve();
       });
@@ -49,7 +52,10 @@ export default class DebuggerService {
   async send(tabId: number, method: string, params: object = {}): Promise<any> {
     return new Promise((resolve, reject) => {
       chrome.debugger.sendCommand({ tabId }, method, params, (result) => {
-        if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
         resolve(result);
       });
     });
