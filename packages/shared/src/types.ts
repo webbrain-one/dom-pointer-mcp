@@ -191,6 +191,7 @@ export enum PointerMessageType {
   BROWSER_CMD = 'browser-cmd',
   BROWSER_RESULT = 'browser-result',
   BROWSER_EVENT = 'browser-event',
+  PING = 'ping',
 }
 
 export interface PointerMessage {

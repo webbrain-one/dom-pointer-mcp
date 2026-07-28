@@ -55,13 +55,46 @@ export class ElementSenderService {
 
   private keepAliveOn = false;
 
+  private heartbeatTimer: NodeJS.Timeout | null = null;
+
+  // Chrome (>=116) resets the ~30s service-worker eviction timer on any WS
+  // activity. A sub-30s ping keeps the SW — and thus the WS — alive so the
+  // server can push BROWSER_CMD at any time. The chrome.alarms in background
+  // is only a backstop for hard evictions (e.g. system sleep).
+  private readonly HEARTBEAT_INTERVAL = 20000;
+
   public onBrowserCommand(cb: (cmd: any) => void): void {
     this.browserCmdHandler = cb;
   }
 
   public keepAlive(on: boolean): void {
     this.keepAliveOn = on;
-    if (on) this.clearIdleTimer();
+    if (on) {
+      this.clearIdleTimer();
+      this.startHeartbeat();
+    } else {
+      this.stopHeartbeat();
+    }
+  }
+
+  private startHeartbeat(): void {
+    if (this.heartbeatTimer) return;
+    this.heartbeatTimer = setInterval(() => {
+      if (this.isConnected) {
+        this.ws?.send(JSON.stringify({
+          type: PointerMessageType.PING,
+          data: {},
+          timestamp: Date.now(),
+        }));
+      }
+    }, this.HEARTBEAT_INTERVAL);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
   public async connect(port: number): Promise<boolean> {

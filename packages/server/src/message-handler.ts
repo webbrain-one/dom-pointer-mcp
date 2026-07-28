@@ -98,6 +98,11 @@ async function buildStateFromMessage(
     return null;
   }
 
+  if (type === PointerMessageType.PING) {
+    // 扩展心跳，仅用于保活 WS/service worker；无需应答。
+    return null;
+  }
+
   logger.warn(`Received unknown message type: ${type}`);
   return null;
 }
