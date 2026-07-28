@@ -15,6 +15,18 @@ type MessageHandler = (
   respond: MessageResponder,
 ) => void | Promise<void>;
 
+export interface ConnectionMessageContext {
+  replyToSender: (type: string, data: any) => void;
+  sendToExtension: (type: string, data: any) => boolean;
+  markExtension: () => void;
+}
+
+type ConnectionMessageHandler = (
+  type: string,
+  data: any,
+  ctx: ConnectionMessageContext,
+) => void | Promise<void>;
+
 export default class WebSocketService {
   private wss: WebSocketServer | null = null;
 
@@ -24,12 +36,34 @@ export default class WebSocketService {
 
   private messageHandler: MessageHandler | null = null;
 
+  private connectionMessageHandler: ConnectionMessageHandler | null = null;
+
+  private extensionSocket: any = null;
+
   constructor(port: string | number = config.websocket.port) {
     this.port = parsePort(port);
   }
 
   public registerMessageHandler(handler: MessageHandler): void {
     this.messageHandler = handler;
+  }
+
+  public registerConnectionMessageHandler(handler: ConnectionMessageHandler): void {
+    this.connectionMessageHandler = handler;
+  }
+
+  public markExtensionSocket(ws: any): void {
+    this.extensionSocket = ws;
+  }
+
+  public clearExtensionSocket(ws: any): void {
+    if (this.extensionSocket === ws) this.extensionSocket = null;
+  }
+
+  public sendToExtension(type: string, data: any): boolean {
+    if (!this.extensionSocket || this.extensionSocket.readyState !== 1) return false;
+    this.extensionSocket.send(JSON.stringify({ type, data, timestamp: Date.now() }));
+    return true;
   }
 
   public async start(): Promise<void> {
@@ -91,7 +125,10 @@ export default class WebSocketService {
     logger.info('👆 Browser extension connected to WebSocket server');
 
     ws.on('message', (data: any) => this.handleWebSocketMessage(ws, data));
-    ws.on('close', this.handleWebSocketClose.bind(this));
+    ws.on('close', () => {
+      this.clearExtensionSocket(ws);
+      this.handleWebSocketClose();
+    });
   }
 
   private async handleWebSocketMessage(ws: any, data: any): Promise<void> {
@@ -108,6 +145,19 @@ export default class WebSocketService {
           }));
         };
         await this.messageHandler(message.type, message.data, respond);
+      }
+
+      if (this.connectionMessageHandler) {
+        const ctx: ConnectionMessageContext = {
+          replyToSender: (type, d) => ws.send(JSON.stringify({
+            type,
+            data: d,
+            timestamp: Date.now(),
+          })),
+          sendToExtension: (type, d) => this.sendToExtension(type, d),
+          markExtension: () => this.markExtensionSocket(ws),
+        };
+        await this.connectionMessageHandler(message.type, message.data, ctx);
       }
     } catch (error) {
       logger.error('Failed to parse message:', error);
