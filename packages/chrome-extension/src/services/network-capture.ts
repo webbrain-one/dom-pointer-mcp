@@ -11,13 +11,25 @@ export default class NetworkCapture {
     const handler = (source: any, method: string, params: any) => {
       if (source.tabId !== tabId) return;
       if (method === 'Network.requestWillBeSent') {
-        onEntry({ reqId: params.requestId, url: params.request.url, method: params.request.method,
-          type: params.type, startedAt: Date.now() });
+        onEntry({
+          reqId: params.requestId,
+          url: params.request.url,
+          method: params.request.method,
+          type: params.type,
+          startedAt: Date.now(),
+        });
       } else if (method === 'Network.responseReceived') {
-        onEntry({ reqId: params.requestId, url: params.response.url, method: '',
-          status: params.response.status, type: params.type, mimeType: params.response.mimeType, startedAt: Date.now() });
+        // 只上报本事件带来的字段，避免用空 url/method 覆盖 requestWillBeSent 记录的值，
+        // 也不重发 startedAt，保留请求真正的起始时间
+        onEntry({
+          reqId: params.requestId,
+          url: params.response.url,
+          status: params.response.status,
+          type: params.type,
+          mimeType: params.response.mimeType,
+        } as NetworkEntry);
       } else if (method === 'Network.loadingFinished') {
-        onEntry({ reqId: params.requestId, url: '', method: '', startedAt: Date.now(), finishedAt: Date.now() });
+        onEntry({ reqId: params.requestId, finishedAt: Date.now() } as NetworkEntry);
       }
     };
     this.listeners.set(tabId, handler);
