@@ -20,6 +20,8 @@ export default class PopupManagerService {
 
   private cookieSyncInput: HTMLInputElement;
 
+  private browserAutomationInput: HTMLInputElement;
+
   // Remembers the loaded cookieSync state so popup save preserves cookiePath
   // (edited on the dedicated config page, not here) and can detect OFF→ON.
   private loadedCookieSync = { enabled: false, cookiePath: '' };
@@ -70,6 +72,7 @@ export default class PopupManagerService {
     this.captureScreenshotInput = document.getElementById('captureScreenshot') as HTMLInputElement;
     this.showHistoryDrawerInput = document.getElementById('showHistoryDrawer') as HTMLInputElement;
     this.cookieSyncInput = document.getElementById('cookieSync') as HTMLInputElement;
+    this.browserAutomationInput = document.getElementById('browserAutomation') as HTMLInputElement;
     this.portInput = document.getElementById('port') as HTMLInputElement;
     this.triggerKeySelect = document.getElementById('triggerKey') as HTMLSelectElement;
     this.localeSelect = document.getElementById('locale') as HTMLSelectElement;
@@ -107,6 +110,7 @@ export default class PopupManagerService {
     document.getElementById('captureScreenshotLabel')!.textContent = t('popup.captureScreenshot');
     document.getElementById('showHistoryDrawerLabel')!.textContent = t('popup.showHistoryDrawer');
     document.getElementById('cookieSyncLabel')!.textContent = t('popup.cookieSync');
+    document.getElementById('browserAutomationLabel')!.textContent = t('popup.browserAutomation');
     document.getElementById('triggerKeyLabel')!.textContent = t('popup.triggerKey');
     document.getElementById('triggerKeyHint')!.textContent = t('popup.triggerKeyHint');
     document.getElementById('portLabel')!.textContent = t('popup.port');
@@ -175,6 +179,7 @@ export default class PopupManagerService {
       this.showHistoryDrawerInput.checked = config.behavior.showHistoryDrawer;
       this.cookieSyncInput.checked = config.cookieSync.enabled;
       this.loadedCookieSync = { ...config.cookieSync };
+      this.browserAutomationInput.checked = config.browserAutomation.enabled;
       this.portInput.value = config.websocket.port.toString();
       this.triggerKeySelect.value = config.trigger.modifierKey;
       this.localeSelect.value = config.locale;
@@ -217,6 +222,9 @@ export default class PopupManagerService {
         cookieSync: {
           enabled: this.cookieSyncInput.checked,
           cookiePath: this.loadedCookieSync.cookiePath, // edited on config page
+        },
+        browserAutomation: {
+          enabled: this.browserAutomationInput.checked,
         },
       };
 

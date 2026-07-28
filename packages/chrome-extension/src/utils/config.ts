@@ -27,6 +27,11 @@ export interface ExtensionConfig {
     // Absolute path the server writes cookies to. Empty = server default (~/.jdtcli/cookies.json).
     cookiePath: string;
   };
+  // 浏览器自动化保活开关。开启后使用 chrome.alarms + WS keep-alive 常驻连接，
+  // 让 server 能随时下发 BROWSER_CMD；关闭（默认）时走原来的 10s idle 断开机制。
+  browserAutomation: {
+    enabled: boolean;
+  };
 }
 
 const config: ExtensionConfig = {
@@ -50,6 +55,9 @@ const config: ExtensionConfig = {
   cookieSync: {
     enabled: false,
     cookiePath: '',
+  },
+  browserAutomation: {
+    enabled: false,
   },
 };
 

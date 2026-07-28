@@ -39,6 +39,7 @@ const zh = {
   'popup.copyInstallSuccess': '安装指令已复制',
   'popup.copyInstallFailed': '复制失败',
   'popup.cookieSync': 'Cookie 同步',
+  'popup.browserAutomation': '浏览器自动化',
   'cookieSync.title': 'Cookie 同步设置',
   'cookieSync.intro': '开启后，扩展会在检测到京东相关域 cookie 变化时，自动把 cookie 写入下方文件，供 jdtcli 使用。',
   'cookieSync.pathLabel': 'Cookie 落盘路径',

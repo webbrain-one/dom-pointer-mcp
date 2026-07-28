@@ -12,6 +12,27 @@ let elementSender: ElementSenderService;
 let cookieSync: CookieSyncService;
 let currentConfig: ExtensionConfig;
 
+// MV3 心跳：Chrome 会在空闲时回收 service worker，连带销毁 WS。alarms 是官方的周期
+// 唤醒机制——每次触发都唤醒 SW 并（重新）建连，让 server 始终能下发 BROWSER_CMD。
+// 仅在浏览器自动化开启时创建 alarm；关闭时移除，让连接回到 idle 断开模式。
+const KEEPALIVE_ALARM = 'dpm-keepalive';
+
+function applyBrowserAutomationMode(enabled: boolean): void {
+  if (enabled) {
+    // 常驻保活：单发命令（navigate/click/screenshot/tabs 等无会话）也需要 WS 一直挂着，
+    // 让 server 能随时下发 BROWSER_CMD；MV3 SW 被彻底回收时 alarm 会在下次唤醒后重连。
+    chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.5 });
+    elementSender.keepAlive(true);
+    // 主动建连，让 server 记住扩展 socket，才能主动下发 BROWSER_CMD
+    elementSender.connect(currentConfig.websocket.port).catch((err) => {
+      logger.warn('initial ws connect failed:', err);
+    });
+  } else {
+    chrome.alarms.clear(KEEPALIVE_ALARM).catch(() => { /* alarm 不存在时忽略 */ });
+    elementSender.keepAlive(false);
+  }
+}
+
 // Initialize when service worker starts
 async function initialize() {
   currentConfig = await ConfigStorageService.load();
@@ -41,7 +62,7 @@ async function initialize() {
   };
 
   elementSender.onBrowserCommand(async (cmd) => {
-    const port = currentConfig.websocket.port;
+    const { port } = currentConfig.websocket;
     // Add to sessionTabs BEFORE run so withTab's `persistent` capture sees it
     // (attach's dbg.attach happens inside withTab; without pre-add, withTab
     // would auto-detach right after). If attach ultimately fails, remove it
@@ -67,37 +88,35 @@ async function initialize() {
     sessionTabs.delete(tabId);
   });
 
-  // 常驻保活：单发命令（navigate/click/screenshot/tabs 等无会话）也需要 WS 一直挂着，
-  // 让 server 能随时下发 BROWSER_CMD；MV3 SW 被彻底回收时 RWS 会在下次唤醒后自动重连。
-  elementSender.keepAlive(true);
-  // 主动建连，让 server 记住扩展 socket，才能主动下发 BROWSER_CMD
-  elementSender.connect(currentConfig.websocket.port).catch((err) => {
-    logger.warn('initial ws connect failed:', err);
-  });
+  // 按开关决定连接模式：开启浏览器自动化才常驻保活并主动建连，否则走 idle 断开。
+  applyBrowserAutomationMode(currentConfig.browserAutomation.enabled);
 
   logger.info('🚀 DOM Pointer MCP background script loaded', {
     enabled: currentConfig.enabled,
     port: currentConfig.websocket.port,
+    browserAutomation: currentConfig.browserAutomation.enabled,
   });
 }
 
 const ready = initialize();
 
-// MV3 心跳：Chrome 会在空闲时回收 service worker，连带销毁 WS。alarms 是官方的周期
-// 唤醒机制——每次触发都唤醒 SW 并（重新）建连，让 server 始终能下发 BROWSER_CMD。
-// 监听器注册在顶层，SW 每次重启都会重新登记；建连是幂等的（已连则直接返回）。
-const KEEPALIVE_ALARM = 'dpm-keepalive';
-chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.5 });
+// alarm 监听器注册在顶层，SW 每次重启都会重新登记；触发时再校验开关，避免关闭后残留
+// alarm 仍触发建连（clear 通常已生效，此处是双保险）。
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== KEEPALIVE_ALARM) return;
   ready
-    .then(() => elementSender.connect(currentConfig.websocket.port))
+    .then(() => {
+      if (!currentConfig.browserAutomation.enabled) return undefined;
+      return elementSender.connect(currentConfig.websocket.port);
+    })
     .catch((err) => logger.warn('keepalive reconnect failed:', err));
 });
 
 // Listen for config changes
 ConfigStorageService.onChange((newConfig: ExtensionConfig) => {
   logger.info('⚙️ Config changed:', newConfig);
+
+  const prevBrowserAutomation = currentConfig.browserAutomation.enabled;
 
   // Simply update the config - ElementSenderService handles port changes automatically
   currentConfig = newConfig;
@@ -106,6 +125,11 @@ ConfigStorageService.onChange((newConfig: ExtensionConfig) => {
     logger.info('✅ Extension enabled');
   } else {
     logger.info('❌ Extension disabled');
+  }
+
+  // 浏览器自动化开关变化时切换连接模式（保活常驻 ↔ idle 断开）。
+  if (newConfig.browserAutomation.enabled !== prevBrowserAutomation) {
+    applyBrowserAutomationMode(newConfig.browserAutomation.enabled);
   }
 
   // Start/stop cookie sync to match the (possibly toggled) cookieSync.enabled flag.

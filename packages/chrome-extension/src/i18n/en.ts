@@ -41,6 +41,7 @@ const en: Record<MessageKey, string> = {
   'popup.copyInstallSuccess': 'Install prompt copied',
   'popup.copyInstallFailed': 'Copy failed',
   'popup.cookieSync': 'Cookie sync',
+  'popup.browserAutomation': 'Browser automation',
   'cookieSync.title': 'Cookie Sync Settings',
   'cookieSync.intro': 'When enabled, the extension writes JD-related cookies to the file below whenever they change, for jdtcli to use.',
   'cookieSync.pathLabel': 'Cookie file path',
