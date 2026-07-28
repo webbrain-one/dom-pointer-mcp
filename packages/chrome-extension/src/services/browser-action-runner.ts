@@ -103,6 +103,18 @@ export default class BrowserActionRunner {
             await this.dbg.send(tabId, 'Page.handleJavaScriptDialog',
               { accept: a.accept !== false, promptText: a.text });
             return { dialog: a.accept !== false ? 'accept' : 'dismiss' };
+          case 'attach':
+            await this.dbg.attach(tabId);
+            await this.netCapture.enable(tabId, (entry: any) => this.pushEvent(tabId, entry));
+            return { attached: tabId };
+          case 'detach':
+            await this.netCapture.disable(tabId);
+            await this.dbg.detach(tabId);
+            return { detached: tabId };
+          case 'network-get': {
+            const { body, base64 } = await this.netCapture.getBody(tabId, a.reqId);
+            return { body, base64 };
+          }
           default: throw new Error(`unknown-action: ${cmd.action}`);
         }
       });
