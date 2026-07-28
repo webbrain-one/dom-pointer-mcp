@@ -261,6 +261,8 @@ export interface NetworkEntry {
   status?: number;
   type?: string; // CDP resourceType: XHR/Fetch/Document/...
   mimeType?: string;
+  requestBody?: string; // 请求体（requestWillBeSent 内联的 postData；大 body 经 --body 补拉）
+  hasRequestBody?: boolean; // 有请求体但未内联，需 --body 时经 getRequestPostData 补拉
   startedAt?: number; // ms epoch（仅 requestWillBeSent 提供，后续事件合并时保留）
   finishedAt?: number;
 }

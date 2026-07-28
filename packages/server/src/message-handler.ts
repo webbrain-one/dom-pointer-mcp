@@ -308,6 +308,9 @@ export async function handleBrowserMessage(
         reply(true, { result: entry });
         return;
       }
+      // 带 --body：转发拉响应体；请求体已内联则透传，否则让扩展经 CDP 补拉
+      if (entry.requestBody) cmd.args.requestBody = entry.requestBody;
+      else cmd.args.needRequestBody = !!entry.hasRequestBody;
       // Fall through to forward for body fetch
     }
 

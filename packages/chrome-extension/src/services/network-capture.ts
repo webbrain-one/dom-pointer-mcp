@@ -18,6 +18,8 @@ export default class NetworkCapture {
           url: params.request.url,
           method: params.request.method,
           type: params.type,
+          requestBody: params.request.postData,
+          hasRequestBody: !!params.request.hasPostData,
           startedAt: Date.now(),
         });
       } else if (method === 'Network.responseReceived') {
@@ -47,5 +49,11 @@ export default class NetworkCapture {
   async getBody(tabId: number, reqId: string): Promise<{ body: string; base64: boolean }> {
     const r = await this.dbg.send(tabId, 'Network.getResponseBody', { requestId: reqId });
     return { body: r?.body ?? '', base64: !!r?.base64Encoded };
+  }
+
+  // 请求体：requestWillBeSent 未内联 postData（大 body）时经 CDP 补拉
+  async getRequestBody(tabId: number, reqId: string): Promise<{ requestBody: string }> {
+    const r = await this.dbg.send(tabId, 'Network.getRequestPostData', { requestId: reqId });
+    return { requestBody: r?.postData ?? '' };
   }
 }
