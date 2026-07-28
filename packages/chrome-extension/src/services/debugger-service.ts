@@ -36,7 +36,13 @@ export default class DebuggerService {
   async detach(tabId: number): Promise<void> {
     if (!this.attached.has(tabId)) return;
     await new Promise<void>((resolve) => {
-      chrome.debugger.detach({ tabId }, () => { this.attached.delete(tabId); resolve(); });
+      chrome.debugger.detach({ tabId }, () => {
+        if (chrome.runtime.lastError) {
+          logger.info(`🔌 debugger detach from tab ${tabId} reported error: ${chrome.runtime.lastError.message}`);
+        }
+        this.attached.delete(tabId);
+        resolve();
+      });
     });
   }
 
