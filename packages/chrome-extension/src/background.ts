@@ -42,10 +42,17 @@ async function initialize() {
 
   elementSender.onBrowserCommand(async (cmd) => {
     const port = currentConfig.websocket.port;
+    // Add to sessionTabs BEFORE run so withTab's `persistent` capture sees it
+    // (attach's dbg.attach happens inside withTab; without pre-add, withTab
+    // would auto-detach right after). If attach ultimately fails, remove it
+    // again so subsequent single-shot commands don't hit "Debugger not attached".
     if (cmd?.action === 'attach' && typeof cmd.tabId === 'number') {
       sessionTabs.add(cmd.tabId);
     }
     const res = await runner.run(cmd);
+    if (cmd?.action === 'attach' && typeof cmd.tabId === 'number' && !res.success) {
+      sessionTabs.delete(cmd.tabId);
+    }
     if (cmd?.action === 'detach' && typeof cmd.tabId === 'number') {
       sessionTabs.delete(cmd.tabId);
     }

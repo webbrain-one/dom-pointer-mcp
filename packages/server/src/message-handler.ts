@@ -274,13 +274,17 @@ export async function handleBrowserMessage(
       return;
     }
 
+    // For attach: resolve+validate tabId, but defer startSession until we've
+    // actually forwarded to the extension (otherwise a failed attach leaves a
+    // stale active session and status would lie).
+    let attachTabId: number | undefined;
     if (cmd.action === 'attach') {
       const tabId = cmd.tabId ?? services.session.getSession()?.tabId;
       if (typeof tabId !== 'number') {
         reply(false, { error: 'no-tab' });
         return;
       }
-      services.session.startSession(tabId);
+      attachTabId = tabId;
       // Fall through to forward to extension
     }
 
@@ -312,6 +316,10 @@ export async function handleBrowserMessage(
     if (!sent) {
       reply(false, { error: 'extension-not-connected' });
       return;
+    }
+    // Only start the session once we know the command was actually forwarded
+    if (cmd.action === 'attach' && typeof attachTabId === 'number') {
+      services.session.startSession(attachTabId);
     }
     services.pending.set(cmd.requestId, ctx.replyToSender);
   }

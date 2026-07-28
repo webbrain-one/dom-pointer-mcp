@@ -31,7 +31,7 @@ export default class BrowserSessionService {
 
   queryNetwork(opts: { filter?: string; type?: string; limit?: number } = {}): NetworkEntry[] {
     let out = this.entries;
-    if (opts.filter) out = out.filter((e) => e.url.includes(opts.filter!));
+    if (opts.filter) out = out.filter((e) => (e.url || '').includes(opts.filter!));
     if (opts.type) out = out.filter((e) => (e.type || '').toLowerCase() === opts.type!.toLowerCase());
     if (opts.limit && opts.limit > 0) out = out.slice(-opts.limit);
     return [...out];

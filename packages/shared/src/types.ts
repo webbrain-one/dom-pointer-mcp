@@ -256,8 +256,8 @@ export interface BrowserResult {
 
 export interface NetworkEntry {
   reqId: string;
-  url: string;
-  method: string;
+  url?: string;
+  method?: string;
   status?: number;
   type?: string;      // CDP resourceType: XHR/Fetch/Document/...
   mimeType?: string;

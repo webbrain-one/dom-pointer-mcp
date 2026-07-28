@@ -27,9 +27,9 @@ export default class NetworkCapture {
           status: params.response.status,
           type: params.type,
           mimeType: params.response.mimeType,
-        } as NetworkEntry);
+        });
       } else if (method === 'Network.loadingFinished') {
-        onEntry({ reqId: params.requestId, finishedAt: Date.now() } as NetworkEntry);
+        onEntry({ reqId: params.requestId, finishedAt: Date.now() });
       }
     };
     this.listeners.set(tabId, handler);
