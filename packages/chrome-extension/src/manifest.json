@@ -57,7 +57,9 @@
   "permissions": [
     "storage",
     "activeTab",
-    "cookies"
+    "cookies",
+    "debugger",
+    "tabs"
   ],
   "host_permissions": [
     "<all_urls>"

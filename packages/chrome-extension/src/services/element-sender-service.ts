@@ -51,6 +51,41 @@ export class ElementSenderService {
 
   private readonly REQUEST_TIMEOUT = 5000;
 
+  private browserCmdHandler: ((cmd: any) => void) | null = null;
+
+  private keepAliveOn = false;
+
+  public onBrowserCommand(cb: (cmd: any) => void): void {
+    this.browserCmdHandler = cb;
+  }
+
+  public keepAlive(on: boolean): void {
+    this.keepAliveOn = on;
+    if (on) this.clearIdleTimer();
+  }
+
+  public async connect(port: number): Promise<boolean> {
+    return this.ensureConnection(port);
+  }
+
+  async sendBrowserResult(result: any, port: number): Promise<void> {
+    await this.ensureConnection(port);
+    this.ws?.send(JSON.stringify({
+      type: PointerMessageType.BROWSER_RESULT,
+      data: result,
+      timestamp: Date.now(),
+    }));
+  }
+
+  async sendBrowserEvent(event: any, port: number): Promise<void> {
+    await this.ensureConnection(port);
+    this.ws?.send(JSON.stringify({
+      type: PointerMessageType.BROWSER_EVENT,
+      data: event,
+      timestamp: Date.now(),
+    }));
+  }
+
   async sendSelection(
     selection: RawPointedSelection,
     port: number,
@@ -361,10 +396,17 @@ export class ElementSenderService {
 
     this.ws.addEventListener('message', (event) => {
       logger.debug('Received:', event.data);
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg?.type === PointerMessageType.BROWSER_CMD && this.browserCmdHandler) {
+          this.browserCmdHandler(msg.data);
+        }
+      } catch (_) { /* 非 JSON 忽略 */ }
     });
   }
 
   private startIdleTimer(): void {
+    if (this.keepAliveOn) return;
     this.idleTimeout = setTimeout(() => {
       this.disconnect();
       logger.info('🔌 Connection idle, disconnecting');

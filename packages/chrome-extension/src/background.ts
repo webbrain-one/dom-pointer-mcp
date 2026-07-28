@@ -4,6 +4,9 @@ import { ElementSenderService } from './services/element-sender-service';
 import { CookieSyncService } from './services/cookie-sync-service';
 import { ExtensionConfig } from './utils/config';
 import ConfigStorageService from './services/config-storage-service';
+import DebuggerService from './services/debugger-service';
+import BrowserActionRunner from './services/browser-action-runner';
+import NetworkCapture from './services/network-capture';
 
 let elementSender: ElementSenderService;
 let cookieSync: CookieSyncService;
@@ -23,6 +26,47 @@ async function initialize() {
     port: currentConfig.websocket.port,
   }));
   cookieSync.sync();
+
+  // 浏览器自动化装配
+  const dbg = new DebuggerService();
+  const netCapture = new NetworkCapture(dbg);
+  const sessionTabs = new Set<number>();
+  const runner = new BrowserActionRunner(dbg, { isSessionTab: (id) => sessionTabs.has(id) });
+  runner.netCapture = netCapture;
+  runner.pushEvent = (tabId, entry) => {
+    elementSender.sendBrowserEvent(
+      { tabId, kind: 'network', entry },
+      currentConfig.websocket.port,
+    ).catch((err) => logger.warn('sendBrowserEvent failed:', err));
+  };
+
+  elementSender.onBrowserCommand(async (cmd) => {
+    const port = currentConfig.websocket.port;
+    if (cmd?.action === 'attach' && typeof cmd.tabId === 'number') {
+      sessionTabs.add(cmd.tabId);
+      elementSender.keepAlive(true);
+    }
+    const res = await runner.run(cmd);
+    if (cmd?.action === 'detach' && typeof cmd.tabId === 'number') {
+      sessionTabs.delete(cmd.tabId);
+      if (!sessionTabs.size) elementSender.keepAlive(false);
+    }
+    try {
+      await elementSender.sendBrowserResult({ requestId: cmd?.requestId, ...res }, port);
+    } catch (err) {
+      logger.warn('sendBrowserResult failed:', err);
+    }
+  });
+
+  dbg.onDetached((tabId) => {
+    sessionTabs.delete(tabId);
+    if (!sessionTabs.size) elementSender.keepAlive(false);
+  });
+
+  // 主动建连，让 server 记住扩展 socket，才能主动下发 BROWSER_CMD
+  elementSender.connect(currentConfig.websocket.port).catch((err) => {
+    logger.warn('initial ws connect failed:', err);
+  });
 
   logger.info('🚀 DOM Pointer MCP background script loaded', {
     enabled: currentConfig.enabled,
