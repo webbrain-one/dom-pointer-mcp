@@ -6,7 +6,7 @@ dist/
 # TypeScript
 *.tsbuildinfo
 
-# tsc build artifacts in @dom-pointer-mcp/shared (source is .ts only)
+# tsc build artifacts in @jd/iram-dom-pointer-shared (source is .ts only)
 packages/shared/src/*.js
 packages/shared/src/*.js.map
 packages/shared/src/*.d.ts
@@ -16,7 +16,12 @@ packages/shared/src/*.d.ts.map
 packages/server/src/__tests__/tmp/
 
 # Release artifacts
-dom-pointer-mcp-chrome-extension.zip
+dom-pointer-chrome-extension.zip
+
+# Build artifacts (bundled into @jd/iramcli vendor at pack time)
+packages/server/extension/
+packages/cli/vendor/
+packages/cli/*.tgz
 
 .claude/*.local.md
 docs/superpowers/

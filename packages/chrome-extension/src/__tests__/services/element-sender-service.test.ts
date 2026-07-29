@@ -2,7 +2,7 @@ import {
   ConnectionStatus,
   PointerMessageType,
   RawPointedSelection,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import ReconnectingWebSocket from 'reconnecting-websocket';
 import { ElementSenderService } from '../../services/element-sender-service';
 

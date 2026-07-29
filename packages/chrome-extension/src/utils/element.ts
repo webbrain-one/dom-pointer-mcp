@@ -1,4 +1,4 @@
-import { RawPointedDOMElement, TextSnapshots } from '@dom-pointer-mcp/shared/types';
+import { RawPointedDOMElement, TextSnapshots } from '@jd/iram-dom-pointer-shared/types';
 import { requestComponentInfo } from '../isolated-world/request-component-info';
 
 function escapeIdentifier(value: string): string {

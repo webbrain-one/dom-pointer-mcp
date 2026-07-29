@@ -1,4 +1,4 @@
-const CAPTURE_CLASS = 'dom-pointer-mcp--capturing-screenshot';
+const CAPTURE_CLASS = 'dom-pointer--capturing-screenshot';
 
 function nextPaint(): Promise<void> {
   return new Promise((resolve) => {

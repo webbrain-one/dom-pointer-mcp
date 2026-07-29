@@ -1,10 +1,10 @@
 <img width="1440" height="480" alt="DOM Pointer MCP banner" src="https://github.com/user-attachments/assets/a36d2666-e848-4a80-97b3-466897b244f7" />
 
-[![CI](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml)
-[![Release](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/release.yml)
-[![npm version](https://img.shields.io/npm/v/@dom-pointer-mcp/server?label=Server)](https://www.npmjs.com/package/@dom-pointer-mcp/server)
-[![Chrome Extension](https://img.shields.io/github/package-json/v/ymxfl/dom-pointer-mcp?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](https://github.com/ymxfl/dom-pointer-mcp/releases)
-[![License: MIT](https://img.shields.io/github/license/ymxfl/dom-pointer-mcp?label=License)](https://github.com/ymxfl/dom-pointer-mcp/blob/main/LICENSE)
+[![CI](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml)
+[![Release](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml)
+[![npm version](https://img.shields.io/npm/v/@dom-pointer/server?label=Server)](https://www.npmjs.com/package/@dom-pointer/server)
+[![Chrome Extension](https://img.shields.io/github/package-json/v/lizhenhua.81/dom-pointer?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](http://coding.jd.com/lizhenhua.81/dom-pointer/releases)
+[![License: MIT](https://img.shields.io/github/license/lizhenhua.81/dom-pointer?label=License)](http://coding.jd.com/lizhenhua.81/dom-pointer/blob/main/LICENSE)
 
 **Languages**: [简体中文](./README.md) · **English**
 
@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/98c4adf6-1f05-4c9b-be41-0416ab784e2c
 
 Download and install from the latest GitHub Release:
 
-1. Download [`dom-pointer-mcp-chrome-extension.zip`](https://github.com/ymxfl/dom-pointer-mcp/releases/latest/download/dom-pointer-mcp-chrome-extension.zip) from the [latest release](https://github.com/ymxfl/dom-pointer-mcp/releases/latest)
+1. Download [`dom-pointer-chrome-extension.zip`](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest/download/dom-pointer-chrome-extension.zip) from the [latest release](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest)
 2. Extract the zip file to a folder on your computer
 3. Open Chrome → Settings → Extensions → Developer mode (toggle ON)
 4. Click "Load unpacked" and select the extracted folder
@@ -75,7 +75,7 @@ Download and install from the latest GitHub Release:
 Run the `config` command to install the MCP server + Skill + optional slash command for your AI tools:
 
 ```bash
-npx -y @dom-pointer-mcp/server config
+npx -y @dom-pointer/server config
 ```
 
 You'll be walked through:
@@ -88,23 +88,23 @@ You'll be walked through:
 
 Each agent reports `installed` / `degraded` / `skipped` / `failed` per artifact so you can see exactly what landed where.
 
-> **💡 Language:** The config UI defaults to Chinese. Add `--lang en` for English, e.g. `npx -y @dom-pointer-mcp/server config --lang en`.
+> **💡 Language:** The config UI defaults to Chinese. Add `--lang en` for English, e.g. `npx -y @dom-pointer/server config --lang en`.
 
 <details>
 <summary>Non-interactive (scripts, CI)</summary>
 
 ```bash
 # Install a single tool
-npx -y @dom-pointer-mcp/server config claude       # or cursor, windsurf, codex, opencode, joycode, generic
-npx -y @dom-pointer-mcp/server config claude --scope project
+npx -y @dom-pointer/server config claude       # or cursor, windsurf, codex, opencode, joycode, generic
+npx -y @dom-pointer/server config claude --scope project
 
 # Use globally installed binary (no registry fetch, works offline)
-npx -y @dom-pointer-mcp/server config claude --scope user --global
+npx -y @dom-pointer/server config claude --scope user --global
 
 # Uninstall
-npx -y @dom-pointer-mcp/server config --uninstall            # interactive uninstall
-npx -y @dom-pointer-mcp/server config --uninstall claude     # one tool
-npx -y @dom-pointer-mcp/server config --uninstall claude --scope project
+npx -y @dom-pointer/server config --uninstall            # interactive uninstall
+npx -y @dom-pointer/server config --uninstall claude     # one tool
+npx -y @dom-pointer/server config --uninstall claude --scope project
 ```
 
 </details>
@@ -114,17 +114,17 @@ npx -y @dom-pointer-mcp/server config --uninstall claude --scope project
 
 ```bash
 # 1. Install globally (one-time)
-npm install -g @dom-pointer-mcp/server
+npm install -g @dom-pointer/server
 
 # 2. Configure with global mode
-dom-pointer-mcp config --global
+dom-pointer config --global
 # or non-interactive
-dom-pointer-mcp config claude --scope user --global
+dom-pointer config claude --scope user --global
 ```
 
 To upgrade:
 ```bash
-npm update -g @dom-pointer-mcp/server
+npm update -g @dom-pointer/server
 ```
 
 </details>
@@ -218,15 +218,15 @@ Component extraction runs in the page's MAIN world (so it can read React Fiber /
 
 ### Extension Not Connecting
 
-1. Make sure MCP server is running: `npx -y @dom-pointer-mcp/server@latest start`
+1. Make sure MCP server is running: `npx -y @dom-pointer/server@latest start`
 2. Check browser console for WebSocket errors
 3. Verify port 7007 is not blocked by firewall
 
 ### MCP Tools Not Available
 
 1. Restart your AI assistant after installing
-2. Re-run `npx -y @dom-pointer-mcp/server config` and confirm your tool shows `installed` for MCP and Skill
-3. Verify server is running: `npx -y @dom-pointer-mcp/server@latest start`
+2. Re-run `npx -y @dom-pointer/server config` and confirm your tool shows `installed` for MCP and Skill
+3. Verify server is running: `npx -y @dom-pointer/server@latest start`
 
 ### Popup Says "Server unreachable"
 

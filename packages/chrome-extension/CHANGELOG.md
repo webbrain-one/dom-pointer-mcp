@@ -1,4 +1,4 @@
-# @dom-pointer-mcp/chrome-extension
+# @jd/iram-dom-pointer-extension
 
 ## 1.8.0
 
@@ -143,7 +143,7 @@
 ### Changes
 
 - Updated tool reference in code comments to `mcp__dom-pointer__get-pointed-element`
-  to match the renamed MCP server key (see `@dom-pointer-mcp/server` 1.0.1).
+  to match the renamed MCP server key (see `@dom-pointer/server` 1.0.1).
 - No behavioral changes in the extension itself.
 
 ## 1.0.0

@@ -40,14 +40,14 @@ ${SKILL_BODY}`;
 function pointerEntry(port: number, launchMode: LaunchMode = 'npx') {
   if (launchMode === 'global') {
     return {
-      command: 'dom-pointer-mcp',
+      command: 'dom-pointer',
       args: ['start'],
       env: { MCP_POINTER_PORT: String(port) },
     };
   }
   return {
     command: 'npx',
-    args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer-mcp/server@latest', 'start'],
+    args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer/server@latest', 'start'],
     env: { MCP_POINTER_PORT: String(port) },
   };
 }
@@ -63,8 +63,8 @@ export const claudeAdapter: ToolAdapter = {
           execSync(`claude mcp remove ${MCP_SERVER_NAME} -s user`, { stdio: 'pipe' });
         } catch { /* ignore: not installed */ }
         const cmdArgs = launchMode === 'global'
-          ? 'dom-pointer-mcp start'
-          : 'npx -y --registry=https://registry.npmjs.org/ @dom-pointer-mcp/server@latest start';
+          ? 'dom-pointer start'
+          : 'npx -y --registry=https://registry.npmjs.org/ @dom-pointer/server@latest start';
         execSync(
           `claude mcp add ${MCP_SERVER_NAME} -s user --env MCP_POINTER_PORT=${port} `
           + `-- ${cmdArgs}`,

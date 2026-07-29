@@ -7,16 +7,16 @@
 
 本扩展在本机有**两个 checkout**，编辑的和运行的不是同一份：
 
-- **编辑用**：`~/jd_tech/dom-pointer-mcp`
+- **编辑用**：`~/jd_tech/dom-pointer`
 - **运行用**：`~/GithubStudy/mcp-pointer`
-  - 全局命令 `dom-pointer-mcp` 软链 → `~/GithubStudy/mcp-pointer/packages/server/dist/cli.cjs`
+  - 全局命令 `dom-pointer` 软链 → `~/GithubStudy/mcp-pointer/packages/server/dist/cli.cjs`
   - ego-lite 里注册的 unpacked 扩展（id `ojlilkfgkacfffbnlfmfgokkkanbiddn`）→ `~/GithubStudy/mcp-pointer/packages/chrome-extension/dist`
 
 **所以：在 jd_tech 改完代码，构建产物必须部署到 GithubStudy 的 dist，运行时才会生效。**
 两处 `dist` 都是 gitignored 的构建产物，覆盖它不污染 tracked 树，`pnpm build` 可复原。
 
 ```bash
-SRC=~/jd_tech/dom-pointer-mcp; DST=~/GithubStudy/mcp-pointer
+SRC=~/jd_tech/dom-pointer; DST=~/GithubStudy/mcp-pointer
 # 备份（保险）
 cp -r "$DST/packages/chrome-extension/dist" /tmp/ext-dist-backup-$$
 cp "$DST/packages/server/dist/cli.cjs" /tmp/server-cli-backup-$$.cjs
@@ -34,11 +34,11 @@ ego-lite profile 路径：`~/Library/Application Support/Citro Labs/ego lite/Pro
 ## 1. 构建
 
 ```bash
-cd ~/jd_tech/dom-pointer-mcp
+cd ~/jd_tech/dom-pointer
 pnpm install                                        # 首次；node_modules 缺失会 tsc: command not found
-pnpm --filter @dom-pointer-mcp/server build         # esbuild → dist/cli.cjs
-pnpm --filter @dom-pointer-mcp/chrome-extension build # esbuild → dist/*
-pnpm --filter @dom-pointer-mcp/server test          # jest
+pnpm --filter @dom-pointer/server build         # esbuild → dist/cli.cjs
+pnpm --filter @jd/iram-dom-pointer-extension build # esbuild → dist/*
+pnpm --filter @dom-pointer/server test          # jest
 ```
 
 注意：`pnpm typecheck` 会因 shared 包的 project-reference（TS6305）和历史 implicit-any 报错，
@@ -47,11 +47,11 @@ pnpm --filter @dom-pointer-mcp/server test          # jest
 ## 2. 重启 MCP server 抢占 :7007
 
 server 是 WS **leader**（监听 :7007），扩展是 WS **client**（连出去）。多个 MCP 客户端会各自
-拉起 `dom-pointer-mcp start`，验证前要杀干净再拉一个新的用新 dist。server 读 stdin，stdin 关就退出，
+拉起 `dom-pointer start`，验证前要杀干净再拉一个新的用新 dist。server 读 stdin，stdin 关就退出，
 后台跑要用 fifo 一直喂着：
 
 ```bash
-pkill -f 'dom-pointer-mcp start'; sleep 1
+pkill -f 'dom-pointer start'; sleep 1
 cd ~/GithubStudy/mcp-pointer/packages/server
 rm -f /tmp/dpm.fifo; mkfifo /tmp/dpm.fifo
 ( sleep 100000 > /tmp/dpm.fifo & echo $! > /tmp/dpm-holder.pid )

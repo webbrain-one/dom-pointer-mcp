@@ -66,7 +66,7 @@ describe('dom-navigation', () => {
     const a = makeVisible(document.createElement('span'));
     const hidden = makeHidden(document.createElement('span'));
     const own = makeVisible(document.createElement('span'));
-    own.className = 'dom-pointer-mcp__overlay';
+    own.className = 'dom-pointer__overlay';
     const b = makeVisible(document.createElement('span'));
     parent.append(a, hidden, own, b);
     document.body.appendChild(parent);

@@ -1,4 +1,4 @@
-import { NetworkEntry } from '@dom-pointer-mcp/shared/types';
+import { NetworkEntry } from '@jd/iram-dom-pointer-shared/types';
 
 export const MAX_NETWORK_ENTRIES = 500;
 

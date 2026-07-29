@@ -1,13 +1,13 @@
-import { CookieConfigResponse } from '@dom-pointer-mcp/shared/types';
+import { CookieConfigResponse } from '@jd/iram-dom-pointer-shared/types';
 import { setLocale, t } from './i18n';
 import ConfigStorageService from './services/config-storage-service';
 import { ElementSenderService } from './services/element-sender-service';
 import logger from './utils/logger';
 
 // Cookie sync config page: shows the default cookie path (editable) and the
-// live syncDomains (read-only, from jdtcli config via the MCP server).
+// live syncDomains (read-only, from iramcli config via the MCP server).
 
-let defaultCookiePath = '~/.jdtcli/cookies.json';
+let defaultCookiePath = '~/.iramcli/cookies.json';
 
 function el<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -42,7 +42,7 @@ function updatePathWarning(): void {
   const input = el<HTMLInputElement>('cookiePath');
   const warning = el('pathWarning');
   const current = input.value.trim();
-  // Warn when the effective path differs from jdtcli's read path (the default).
+  // Warn when the effective path differs from iramcli's read path (the default).
   const isDefault = current === '' || current === defaultCookiePath;
   warning.hidden = isDefault;
 }
@@ -102,8 +102,8 @@ async function init(): Promise<void> {
     pathInput.placeholder = defaultCookiePath;
     if (!pathInput.value) pathInput.value = defaultCookiePath;
     renderDomains(info.syncDomains);
-    if (!info.jdtcliInstalled) {
-      showBanner(t('cookieSync.jdtcliMissing'));
+    if (!info.iramcliInstalled) {
+      showBanner(t('cookieSync.iramcliMissing'));
     }
   } catch (err) {
     logger.warn('Cookie config request failed:', (err as Error).message);

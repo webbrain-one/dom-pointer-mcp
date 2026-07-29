@@ -1,10 +1,15 @@
 import { isNewerVersion, parseSemver } from '../utils/semver';
 
-export const GITHUB_REPO = 'ymxfl/dom-pointer-mcp';
-export const GITHUB_RELEASES_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`;
-export const EXTENSION_ZIP_NAME = 'dom-pointer-mcp-chrome-extension.zip';
+export const GITHUB_REPO = 'lizhenhua.81/dom-pointer';
+export const GITHUB_RELEASES_URL = `http://coding.jd.com/api/repos/${GITHUB_REPO}/releases?per_page=30`;
+export const EXTENSION_ZIP_NAME = 'dom-pointer-chrome-extension.zip';
+
+// 内网分发：扩展不走公网 GitHub / Chrome Web Store 自更新。
+// 更新方式统一为 `npm i -g @jd/iramcli@latest` 后重新 load 扩展 dist。
+// 置 true 可让自检短路为 up-to-date，避免访问失效的外网 release 源。
+export const DISABLE_REMOTE_UPDATE_CHECK = true;
 export const CHROME_WEB_STORE_ID = 'jfhgaembhafbffidedhpkmnaajdfeiok';
-export const CHROME_WEB_STORE_URL = `https://chromewebstore.google.com/detail/dom-pointer-mcp/${CHROME_WEB_STORE_ID}`;
+export const CHROME_WEB_STORE_URL = `https://chromewebstore.google.com/detail/dom-pointer/${CHROME_WEB_STORE_ID}`;
 
 export type UpdateChannel = 'chrome-web-store' | 'github' | 'auto';
 export type UpdateStatus = 'up-to-date' | 'update-available' | 'throttled' | 'error';
@@ -51,7 +56,7 @@ export interface GithubLatestExtension {
 /**
  * Pick the newest extension release from a GitHub releases list.
  * Extension releases are tagged with a bare semver (e.g. `1.7.4`); server
- * releases use a package-scoped tag (`@dom-pointer-mcp/server@x`) and must be
+ * releases use a package-scoped tag (`@dom-pointer/server@x`) and must be
  * ignored so a server-only release never masks the extension's latest version.
  * @author zgx
  */
@@ -59,7 +64,7 @@ export function pickLatestExtensionRelease(
   releases: GithubRelease[],
 ): GithubLatestExtension | null {
   // Only bare-semver tags belong to the Chrome extension; server releases use a
-  // package-scoped tag (`@dom-pointer-mcp/server@x`) and are excluded here.
+  // package-scoped tag (`@dom-pointer/server@x`) and are excluded here.
   const candidates = releases
     .filter((release) => !release.draft && !release.prerelease)
     .filter((release) => /^v?\d+\.\d+\.\d+$/u.test(release.tag_name ?? ''))
@@ -154,8 +159,22 @@ function preferGithubChannel(installType: InstallType): boolean {
 export async function checkExtensionUpdate(
   channel: UpdateChannel = 'auto',
   deps: UpdateCheckDeps = createDefaultUpdateCheckDeps(),
+  disableRemote: boolean = DISABLE_REMOTE_UPDATE_CHECK,
 ): Promise<UpdateCheckResult> {
   const currentVersion = deps.getCurrentVersion();
+
+  // 内网分发：禁用远程自更新检查，恒定返回 up-to-date。
+  // 更新走 `npm i -g @jd/iramcli@latest` + 重新 load 扩展。
+  if (disableRemote) {
+    return {
+      status: 'up-to-date',
+      channel: 'github',
+      currentVersion,
+      latestVersion: currentVersion,
+      messageKey: 'popup.updateUpToDate',
+    };
+  }
+
   const installType = await deps.getInstallType();
 
   const tryChrome = async (): Promise<UpdateCheckResult | null> => {

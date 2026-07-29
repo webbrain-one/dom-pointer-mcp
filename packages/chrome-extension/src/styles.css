@@ -1,28 +1,28 @@
 /* DOM Pointer MCP Element Selection Styles */
 :root {
-  --dom-pointer-mcp-border-color: #7abaffc0;
+  --dom-pointer-border-color: #7abaffc0;
 }
 
 /* Crosshair cursor when trigger key is pressed */
-.dom-pointer-mcp--is-pointing {
+.dom-pointer--is-pointing {
   cursor: crosshair !important;
 }
 
-.dom-pointer-mcp--is-pointing * {
+.dom-pointer--is-pointing * {
   cursor: crosshair !important;
 }
 
 /* Allow pointer events on disabled form controls while pointing,
    so user can still inspect/select them. UA defaults set
    pointer-events: none on disabled controls. */
-.dom-pointer-mcp--is-pointing :disabled {
+.dom-pointer--is-pointing :disabled {
   pointer-events: auto !important;
 }
 
 /* Block: Main overlay container
    Keep below note panel / toast (2147483647) and history drawer (2147483646)
    so a large selection overlay never covers the composer. */
-.dom-pointer-mcp__overlay {
+.dom-pointer__overlay {
   position: absolute;
   top: 0;
   left: 0;
@@ -31,9 +31,9 @@
 }
 
 /* Hover overlay: dashed outline that morphs between targets */
-.dom-pointer-mcp__overlay--hover {
+.dom-pointer__overlay--hover {
   pointer-events: none;
-  border: 2px dashed var(--dom-pointer-mcp-border-color);
+  border: 2px dashed var(--dom-pointer-border-color);
   border-radius: 12px;
   background: rgba(122, 186, 255, 0.06);
   transition:
@@ -43,18 +43,18 @@
     height 180ms ease-out;
 }
 
-.dom-pointer-mcp__overlay--hover.dom-pointer-mcp__overlay--instant {
+.dom-pointer__overlay--hover.dom-pointer__overlay--instant {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dom-pointer-mcp__overlay--hover {
+  .dom-pointer__overlay--hover {
     transition: none;
   }
 }
 
 /* Selection overlay: soft fill + light outer glow (no busy inner shadow) */
-.dom-pointer-mcp__overlay--selection {
+.dom-pointer__overlay--selection {
   pointer-events: none;
   border-radius: 12px;
   border: 2px solid rgba(25, 118, 210, 0.85);
@@ -64,7 +64,7 @@
     0 4px 16px rgba(25, 118, 210, 0.18);
 }
 
-.dom-pointer-mcp__overlay--history {
+.dom-pointer__overlay--history {
   pointer-events: none;
   border-radius: 10px;
   border: 2px dashed rgba(234, 88, 12, 0.85);
@@ -72,7 +72,7 @@
   box-sizing: border-box;
 }
 
-.dom-pointer-mcp__overlay-index {
+.dom-pointer__overlay-index {
   position: absolute;
   top: -10px;
   left: -10px;
@@ -95,14 +95,14 @@
   line-height: 1;
 }
 
-.dom-pointer-mcp__overlay-index--history {
+.dom-pointer__overlay-index--history {
   background: #ea580c;
 }
 
 
 /* Note panel: floating composer for batched selections.
    Must stay above selection overlays so large selections don't block input. */
-.dom-pointer-mcp__note-panel {
+.dom-pointer__note-panel {
   width: 360px;
   z-index: 2147483647;
   background: white;
@@ -118,16 +118,16 @@
   cursor: move;
 }
 
-.dom-pointer-mcp__note-panel button,
-.dom-pointer-mcp__note-panel textarea {
+.dom-pointer__note-panel button,
+.dom-pointer__note-panel textarea {
   cursor: auto;
 }
 
-.dom-pointer-mcp__note-panel button {
+.dom-pointer__note-panel button {
   cursor: pointer;
 }
 
-.dom-pointer-mcp__note-close {
+.dom-pointer__note-close {
   position: absolute;
   top: 4px;
   right: 6px;
@@ -143,19 +143,19 @@
   border-radius: 4px;
 }
 
-.dom-pointer-mcp__note-close:hover {
+.dom-pointer__note-close:hover {
   background: #f3f3f3;
   color: #c62828;
 }
 
-.dom-pointer-mcp__note-chips {
+.dom-pointer__note-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 8px;
 }
 
-.dom-pointer-mcp__note-chip {
+.dom-pointer__note-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -167,7 +167,7 @@
   color: #1565c0;
 }
 
-.dom-pointer-mcp__note-chip button {
+.dom-pointer__note-chip button {
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -177,7 +177,7 @@
   line-height: 1;
 }
 
-.dom-pointer-mcp__note-textarea {
+.dom-pointer__note-textarea {
   width: 100%;
   min-height: 60px;
   resize: vertical;
@@ -191,14 +191,14 @@
   background: white;
 }
 
-.dom-pointer-mcp__note-thumbs {
+.dom-pointer__note-thumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
 }
 
-.dom-pointer-mcp__note-thumb {
+.dom-pointer__note-thumb {
   position: relative;
   display: inline-flex;
   width: 56px;
@@ -209,14 +209,14 @@
   background: #f7f7f7;
 }
 
-.dom-pointer-mcp__note-thumb img {
+.dom-pointer__note-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.dom-pointer-mcp__note-thumb button {
+.dom-pointer__note-thumb button {
   position: absolute;
   top: 0;
   right: 0;
@@ -232,13 +232,13 @@
   border-bottom-left-radius: 4px;
 }
 
-.dom-pointer-mcp__note-error {
+.dom-pointer__note-error {
   color: #c62828;
   font-size: 12px;
   margin-top: 6px;
 }
 
-.dom-pointer-mcp__note-footer {
+.dom-pointer__note-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -246,19 +246,19 @@
   margin-top: 8px;
 }
 
-.dom-pointer-mcp__note-hint {
+.dom-pointer__note-hint {
   color: #888;
   font-size: 11px;
 }
 
-.dom-pointer-mcp__note-actions {
+.dom-pointer__note-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
 }
 
-.dom-pointer-mcp__note-screenshot {
+.dom-pointer__note-screenshot {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -273,16 +273,16 @@
   cursor: pointer;
 }
 
-.dom-pointer-mcp__note-screenshot:hover {
+.dom-pointer__note-screenshot:hover {
   background: #e3f2fd;
 }
 
-.dom-pointer-mcp__note-screenshot.is-active {
+.dom-pointer__note-screenshot.is-active {
   background: #1976d2;
   color: white;
 }
 
-.dom-pointer-mcp__camera-icon {
+.dom-pointer__camera-icon {
   position: relative;
   display: block;
   width: 14px;
@@ -292,7 +292,7 @@
   box-sizing: border-box;
 }
 
-.dom-pointer-mcp__camera-icon::before {
+.dom-pointer__camera-icon::before {
   content: '';
   position: absolute;
   left: 2px;
@@ -305,7 +305,7 @@
   box-sizing: border-box;
 }
 
-.dom-pointer-mcp__camera-icon::after {
+.dom-pointer__camera-icon::after {
   content: '';
   position: absolute;
   left: 3px;
@@ -317,7 +317,7 @@
   box-sizing: border-box;
 }
 
-.dom-pointer-mcp__note-send {
+.dom-pointer__note-send {
   padding: 4px 12px;
   background: #1976d2;
   color: white;
@@ -327,16 +327,16 @@
   font-size: 12px;
 }
 
-.dom-pointer-mcp__note-send:hover:not(:disabled) {
+.dom-pointer__note-send:hover:not(:disabled) {
   background: #1565c0;
 }
 
-.dom-pointer-mcp__note-send:disabled {
+.dom-pointer__note-send:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.dom-pointer-mcp__note-copy {
+.dom-pointer__note-copy {
   padding: 4px 12px;
   background: white;
   color: #1976d2;
@@ -346,17 +346,17 @@
   font-size: 12px;
 }
 
-.dom-pointer-mcp__note-copy:hover:not(:disabled) {
+.dom-pointer__note-copy:hover:not(:disabled) {
   background: #e3f2fd;
 }
 
-.dom-pointer-mcp__note-copy:disabled {
+.dom-pointer__note-copy:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* History drawer: read-only selector recall panel */
-.dom-pointer-mcp__history-drawer {
+.dom-pointer__history-drawer {
   position: fixed;
   top: 96px;
   right: 0;
@@ -372,11 +372,11 @@
   pointer-events: none;
 }
 
-.dom-pointer-mcp__history-drawer.is-open {
+.dom-pointer__history-drawer.is-open {
   transform: translateX(0);
 }
 
-.dom-pointer-mcp__history-tab {
+.dom-pointer__history-tab {
   width: 36px;
   min-height: 76px;
   padding: 8px 4px;
@@ -395,7 +395,7 @@
   pointer-events: auto;
 }
 
-.dom-pointer-mcp__history-panel {
+.dom-pointer__history-panel {
   width: 300px;
   max-height: min(560px, calc(100vh - 120px));
   overflow: hidden;
@@ -408,7 +408,7 @@
   pointer-events: auto;
 }
 
-.dom-pointer-mcp__history-header {
+.dom-pointer__history-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -417,14 +417,14 @@
   border-bottom: 1px solid #edf1f5;
 }
 
-.dom-pointer-mcp__history-header strong {
+.dom-pointer__history-header strong {
   font-size: 13px;
   letter-spacing: 0;
 }
 
-.dom-pointer-mcp__history-header button,
-.dom-pointer-mcp__history-toolbar button,
-.dom-pointer-mcp__history-item button {
+.dom-pointer__history-header button,
+.dom-pointer__history-toolbar button,
+.dom-pointer__history-item button {
   min-height: 26px;
   padding: 4px 8px;
   border: 1px solid #cfd7e2;
@@ -436,42 +436,42 @@
   font-weight: 650;
 }
 
-.dom-pointer-mcp__history-header button:hover:not(:disabled),
-.dom-pointer-mcp__history-toolbar button:hover:not(:disabled),
-.dom-pointer-mcp__history-item button:hover:not(:disabled) {
+.dom-pointer__history-header button:hover:not(:disabled),
+.dom-pointer__history-toolbar button:hover:not(:disabled),
+.dom-pointer__history-item button:hover:not(:disabled) {
   background: #f8fafc;
   border-color: #94a3b8;
 }
 
-.dom-pointer-mcp__history-item button:disabled {
+.dom-pointer__history-item button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.dom-pointer-mcp__history-toolbar {
+.dom-pointer__history-toolbar {
   display: flex;
   gap: 8px;
   padding: 8px 10px;
   border-bottom: 1px solid #edf1f5;
 }
 
-.dom-pointer-mcp__history-toolbar button:first-child {
+.dom-pointer__history-toolbar button:first-child {
   color: #b45309;
   border-color: #fed7aa;
 }
 
-.dom-pointer-mcp__history-toolbar button {
+.dom-pointer__history-toolbar button {
   flex: 1;
 }
 
-.dom-pointer-mcp__history-header button.dom-pointer-mcp__history-danger,
-.dom-pointer-mcp__history-toolbar button.dom-pointer-mcp__history-danger,
-.dom-pointer-mcp__history-item button.dom-pointer-mcp__history-danger {
+.dom-pointer__history-header button.dom-pointer__history-danger,
+.dom-pointer__history-toolbar button.dom-pointer__history-danger,
+.dom-pointer__history-item button.dom-pointer__history-danger {
   color: #b42318;
   border-color: #f2b8af;
 }
 
-.dom-pointer-mcp__history-status {
+.dom-pointer__history-status {
   margin: 8px 10px 0;
   padding: 7px 8px;
   border-radius: 6px;
@@ -482,11 +482,11 @@
   line-height: 1.35;
 }
 
-.dom-pointer-mcp__history-status[hidden] {
+.dom-pointer__history-status[hidden] {
   display: none;
 }
 
-.dom-pointer-mcp__history-list {
+.dom-pointer__history-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -494,7 +494,7 @@
   overflow: auto;
 }
 
-.dom-pointer-mcp__history-item {
+.dom-pointer__history-item {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -504,42 +504,42 @@
   background: #fff;
 }
 
-.dom-pointer-mcp__history-item.is-active {
+.dom-pointer__history-item.is-active {
   border-color: #fb923c;
   box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.16);
 }
 
-.dom-pointer-mcp__history-item:not(.is-current-page) {
+.dom-pointer__history-item:not(.is-current-page) {
   background: #f8fafc;
 }
 
-.dom-pointer-mcp__history-item-main {
+.dom-pointer__history-item-main {
   min-width: 0;
 }
 
-.dom-pointer-mcp__history-item-actions {
+.dom-pointer__history-item-actions {
   display: flex;
   flex-direction: row;
   gap: 6px;
   flex-wrap: wrap;
 }
 
-.dom-pointer-mcp__history-item-title {
+.dom-pointer__history-item-title {
   color: #111827;
   font-size: 12px;
   font-weight: 700;
 }
 
-.dom-pointer-mcp__history-time,
-.dom-pointer-mcp__history-meta,
-.dom-pointer-mcp__history-note {
+.dom-pointer__history-time,
+.dom-pointer__history-meta,
+.dom-pointer__history-note {
   margin-top: 3px;
   color: #64748b;
   font-size: 11px;
   line-height: 1.25;
 }
 
-.dom-pointer-mcp__history-note {
+.dom-pointer__history-note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -547,7 +547,7 @@
 }
 
 /* Chip-hover flash animation on the corresponding selection overlay */
-@keyframes dom-pointer-mcp__overlay-flash {
+@keyframes dom-pointer__overlay-flash {
   0%, 100% {
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.75),
@@ -560,12 +560,12 @@
   }
 }
 
-.dom-pointer-mcp__overlay--flashing {
-  animation: dom-pointer-mcp__overlay-flash 0.4s ease-in-out;
+.dom-pointer__overlay--flashing {
+  animation: dom-pointer__overlay-flash 0.4s ease-in-out;
 }
-.dom-pointer-mcp--capturing-screenshot .dom-pointer-mcp__overlay,
-.dom-pointer-mcp--capturing-screenshot .dom-pointer-mcp__note-panel,
-.dom-pointer-mcp--capturing-screenshot .dom-pointer-mcp__history-drawer,
-.dom-pointer-mcp--capturing-screenshot #dom-pointer-mcp-toast-root {
+.dom-pointer--capturing-screenshot .dom-pointer__overlay,
+.dom-pointer--capturing-screenshot .dom-pointer__note-panel,
+.dom-pointer--capturing-screenshot .dom-pointer__history-drawer,
+.dom-pointer--capturing-screenshot #dom-pointer-toast-root {
   visibility: hidden !important;
 }

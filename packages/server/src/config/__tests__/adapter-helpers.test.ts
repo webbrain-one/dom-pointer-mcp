@@ -10,7 +10,7 @@ import {
 
 describe('fileExists', () => {
   it('returns true when file exists', async () => {
-    const p = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-exists.tmp`);
+    const p = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-exists.tmp`);
     await fs.writeFile(p, 'x', 'utf8');
     try {
       await expect(fileExists(p)).resolves.toBe(true);
@@ -20,28 +20,28 @@ describe('fileExists', () => {
   });
 
   it('returns false when file does not exist', async () => {
-    const p = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-missing.tmp`);
+    const p = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-missing.tmp`);
     await expect(fileExists(p)).resolves.toBe(false);
   });
 });
 
 describe('deleteFileIfExists', () => {
   it('returns "deleted" when the file existed', async () => {
-    const p = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-del.tmp`);
+    const p = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-del.tmp`);
     await fs.writeFile(p, 'x', 'utf8');
     await expect(deleteFileIfExists(p)).resolves.toBe('deleted');
     await expect(fileExists(p)).resolves.toBe(false);
   });
 
   it('returns "missing" when the file was absent', async () => {
-    const p = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-nope.tmp`);
+    const p = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-nope.tmp`);
     await expect(deleteFileIfExists(p)).resolves.toBe('missing');
   });
 });
 
 describe('deleteDirIfExists', () => {
   it('returns "deleted" and removes a non-empty directory', async () => {
-    const dir = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-dir`);
+    const dir = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-dir`);
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, 'SKILL.md'), 'x', 'utf8');
     await expect(deleteDirIfExists(dir)).resolves.toBe('deleted');
@@ -49,7 +49,7 @@ describe('deleteDirIfExists', () => {
   });
 
   it('returns "missing" when the directory was absent', async () => {
-    const dir = path.join(os.tmpdir(), `dom-pointer-mcp-${Date.now()}-nodir`);
+    const dir = path.join(os.tmpdir(), `dom-pointer-${Date.now()}-nodir`);
     await expect(deleteDirIfExists(dir)).resolves.toBe('missing');
   });
 });

@@ -1,4 +1,4 @@
-import { PointerMessageType, RawPointedSelection } from '@dom-pointer-mcp/shared/types';
+import { PointerMessageType, RawPointedSelection } from '@jd/iram-dom-pointer-shared/types';
 import messageHandler from '../message-handler';
 import ElementProcessor from '../services/element-processor';
 import SharedStateService from '../services/shared-state-service';

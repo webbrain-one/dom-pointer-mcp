@@ -83,7 +83,7 @@ if [ -n "$bump_type" ]; then
   # the server package alone is enough — changeset bumps both together.
   cat >"$new_changeset" <<EOF
 ---
-"@dom-pointer-mcp/server": ${bump_type}
+"@dom-pointer/server": ${bump_type}
 ---
 
 ${summary}

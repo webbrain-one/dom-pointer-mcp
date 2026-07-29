@@ -40,7 +40,7 @@ function buildMcpJson(port: number): string {
   return JSON.stringify({
     mcpServers: {
       [MCP_SERVER_NAME]: {
-        command: 'dom-pointer-mcp',
+        command: 'dom-pointer',
         args: ['start'],
         env: { MCP_POINTER_PORT: String(port) },
       },

@@ -10,7 +10,7 @@ import {
   type BrowserCommand,
   type BrowserResult,
   type BrowserEvent,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import logger from './logger';
 import ElementProcessor from './services/element-processor';
 import SharedStateService from './services/shared-state-service';
@@ -233,7 +233,7 @@ export async function handleBrowserMessage(
 ): Promise<void> {
   const T = PointerMessageType;
 
-  // jdtcli clients only ever send BROWSER_CMD; any other message on this
+  // iramcli clients only ever send BROWSER_CMD; any other message on this
   // connection-level channel originates from the extension → mark its socket
   // so the server knows where to forward commands (spec §三.b).
   if (type !== T.BROWSER_CMD) {

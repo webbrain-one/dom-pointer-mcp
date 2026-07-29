@@ -18,10 +18,10 @@ import {
 const MCP_SERVER_NAME = 'dom-pointer';
 
 function buildTomlSection(port: number, launchMode: LaunchMode = 'npx'): string {
-  const cmd = launchMode === 'global' ? 'dom-pointer-mcp' : 'npx';
+  const cmd = launchMode === 'global' ? 'dom-pointer' : 'npx';
   const args = launchMode === 'global'
     ? '["start"]'
-    : '["-y", "--registry=https://registry.npmjs.org/", "@dom-pointer-mcp/server@latest", "start"]';
+    : '["-y", "--registry=https://registry.npmjs.org/", "@dom-pointer/server@latest", "start"]';
   return `[mcp_servers.${MCP_SERVER_NAME}]
 command = "${cmd}"
 args = ${args}

@@ -2,7 +2,7 @@ import {
   RawPointedSelection,
   ComponentInfo,
   TextSnapshots,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import ElementProcessor from '../../services/element-processor';
 
 function singleElementRaw(overrides: Partial<{

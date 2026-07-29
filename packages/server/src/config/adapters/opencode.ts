@@ -64,8 +64,8 @@ export const opencodeAdapter: ToolAdapter = {
       const existing = await readJsonOrDefault<Record<string, any>>(filePath, {});
       const existingMcp = (existing.mcp && typeof existing.mcp === 'object') ? existing.mcp : {};
       const cmd = launchMode === 'global'
-        ? ['dom-pointer-mcp', 'start']
-        : ['npx', '-y', '--registry=https://registry.npmjs.org/', '@dom-pointer-mcp/server@latest', 'start'];
+        ? ['dom-pointer', 'start']
+        : ['npx', '-y', '--registry=https://registry.npmjs.org/', '@dom-pointer/server@latest', 'start'];
       const merged = {
         ...existing,
         mcp: {

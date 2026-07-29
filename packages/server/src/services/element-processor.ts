@@ -2,7 +2,7 @@ import {
   RawPointedDOMElement,
   RawPointedSelection,
   ElementPosition,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import { ProcessedPointedDOMElement, ProcessedPointedSelection } from '../types';
 import { extractFromHTML, generateSelector } from '../utils/dom-extractor';
 import { formatLocalTimestamp } from '../utils/time';

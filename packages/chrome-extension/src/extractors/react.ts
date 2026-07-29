@@ -1,5 +1,5 @@
 /* eslint-disable no-underscore-dangle */
-import type { ComponentInfo, ComponentAncestor } from '@dom-pointer-mcp/shared/types';
+import type { ComponentInfo, ComponentAncestor } from '@jd/iram-dom-pointer-shared/types';
 import type { ComponentExtractor } from './types';
 
 function getSourceFile(fiber: any): string | undefined {

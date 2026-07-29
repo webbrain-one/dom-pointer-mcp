@@ -1,10 +1,10 @@
 import OverlayManagerService from '../../services/overlay-manager-service';
 
-const HOVER_SELECTOR = '.dom-pointer-mcp__overlay--hover';
-const SELECTION_SELECTOR = '.dom-pointer-mcp__overlay--selection';
-const INSTANT_CLASS = 'dom-pointer-mcp__overlay--instant';
-const GLOW_SELECTOR = '.dom-pointer-mcp__overlay-glow';
-const GLASS_SELECTOR = '.dom-pointer-mcp__overlay-glass';
+const HOVER_SELECTOR = '.dom-pointer__overlay--hover';
+const SELECTION_SELECTOR = '.dom-pointer__overlay--selection';
+const INSTANT_CLASS = 'dom-pointer__overlay--instant';
+const GLOW_SELECTOR = '.dom-pointer__overlay-glow';
+const GLASS_SELECTOR = '.dom-pointer__overlay-glass';
 
 describe('OverlayManagerService', () => {
   let service: OverlayManagerService;
@@ -74,7 +74,7 @@ describe('OverlayManagerService', () => {
     expect(overlay).not.toBeNull();
     expect(overlay.querySelector(GLOW_SELECTOR)).toBeNull();
     expect(overlay.querySelector(GLASS_SELECTOR)).toBeNull();
-    expect(overlay.querySelector('.dom-pointer-mcp__overlay-index')?.textContent).toBe('1');
+    expect(overlay.querySelector('.dom-pointer__overlay-index')?.textContent).toBe('1');
   });
 
   it('clears selection overlays', () => {

@@ -1,11 +1,11 @@
 {
-  "name": "dom-pointer-mcp-monorepo",
+  "name": "iram-dom-pointer-monorepo",
   "description": "👆 DOM Pointer MCP - Point to DOM elements for your agentic coding tools",
   "private": true,
   "packageManager": "pnpm@10.15.0",
   "scripts": {
     "dev": "pnpm -r --parallel run dev",
-    "build": "pnpm -r run build",
+    "build": "pnpm --filter '@jd/iram-dom-pointer-shared' run build && pnpm --filter '@jd/iram-dom-pointer-extension' run build && pnpm --filter '@jd/iram-dom-pointer-server' run build",
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "test": "pnpm -r --filter='./packages/*' run --if-present test",
@@ -32,11 +32,16 @@
   "keywords": [
     "mcp",
     "ai",
+    "iramcli",
     "pointer",
     "browser",
     "devtools",
     "typescript"
   ],
-  "author": "ymxfl",
-  "license": "MIT"
+  "author": "lizhenhua.81",
+  "license": "MIT",
+  "publishConfig": {
+  "access": "public",
+  "registry": "http://registry.m.jd.com/"
+}
 }

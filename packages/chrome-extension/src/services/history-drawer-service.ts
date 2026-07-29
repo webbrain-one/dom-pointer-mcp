@@ -4,7 +4,7 @@ import {
   PointerHistoryListResponse,
   PointerHistorySummary,
   PointerMessageType,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import autoAssignOverlayPositionAndSize from '../utils/position';
 import { t } from '../i18n';
 
@@ -41,7 +41,7 @@ interface HistoryOverlay {
   cleanup: () => void;
 }
 
-const ROOT_CLASS = 'dom-pointer-mcp__history-drawer';
+const ROOT_CLASS = 'dom-pointer__history-drawer';
 const OPEN_CLASS = 'is-open';
 const ACTIVE_CLASS = 'is-active';
 
@@ -89,24 +89,24 @@ export default class HistoryDrawerService {
     this.root = document.createElement('div');
     this.root.className = ROOT_CLASS;
     this.root.innerHTML = `
-      <button type="button" class="dom-pointer-mcp__history-tab" data-action="toggle">${t('history.tab')}</button>
-      <section class="dom-pointer-mcp__history-panel" aria-label="${t('history.title')}">
-        <header class="dom-pointer-mcp__history-header">
+      <button type="button" class="dom-pointer__history-tab" data-action="toggle">${t('history.tab')}</button>
+      <section class="dom-pointer__history-panel" aria-label="${t('history.title')}">
+        <header class="dom-pointer__history-header">
           <strong>${t('history.title')}</strong>
           <button type="button" data-action="refresh">${t('history.refresh')}</button>
         </header>
-        <div class="dom-pointer-mcp__history-toolbar">
+        <div class="dom-pointer__history-toolbar">
           <button type="button" data-action="show-all">${t('history.showAll')}</button>
           <button type="button" data-action="hide">${t('history.hide')}</button>
-          <button type="button" data-action="clear-all" class="dom-pointer-mcp__history-danger">${t('history.clearAll')}</button>
+          <button type="button" data-action="clear-all" class="dom-pointer__history-danger">${t('history.clearAll')}</button>
         </div>
-        <div class="dom-pointer-mcp__history-status"></div>
-        <div class="dom-pointer-mcp__history-list"></div>
+        <div class="dom-pointer__history-status"></div>
+        <div class="dom-pointer__history-list"></div>
       </section>
     `;
 
-    this.list = this.root.querySelector('.dom-pointer-mcp__history-list');
-    this.status = this.root.querySelector('.dom-pointer-mcp__history-status');
+    this.list = this.root.querySelector('.dom-pointer__history-list');
+    this.status = this.root.querySelector('.dom-pointer__history-status');
 
     this.root.addEventListener('click', (event) => this.handleClick(event));
     this.root.addEventListener('pointerdown', (event) => event.stopPropagation(), true);
@@ -236,29 +236,29 @@ export default class HistoryDrawerService {
 
     this.summaries.forEach((summary, index) => {
       const item = document.createElement('article');
-      item.className = 'dom-pointer-mcp__history-item';
+      item.className = 'dom-pointer__history-item';
       item.classList.toggle(ACTIVE_CLASS, this.activeSelectionId === summary.selectionId);
       item.classList.toggle('is-current-page', this.isCurrentPage(summary.url));
 
       const main = document.createElement('div');
-      main.className = 'dom-pointer-mcp__history-item-main';
+      main.className = 'dom-pointer__history-item-main';
 
       const title = document.createElement('div');
-      title.className = 'dom-pointer-mcp__history-item-title';
+      title.className = 'dom-pointer__history-item-title';
       title.textContent = `#${index + 1} ${summary.elementCount} ${t('history.elements')}`;
 
       const time = document.createElement('time');
-      time.className = 'dom-pointer-mcp__history-time';
+      time.className = 'dom-pointer__history-time';
       time.textContent = summary.timestamp;
 
       const note = document.createElement('div');
-      note.className = 'dom-pointer-mcp__history-note';
+      note.className = 'dom-pointer__history-note';
       const noteText = summary.userNotePreview || t('history.noNote');
       note.textContent = noteText;
       note.title = noteText;
 
       const meta = document.createElement('div');
-      meta.className = 'dom-pointer-mcp__history-meta';
+      meta.className = 'dom-pointer__history-meta';
       meta.textContent = [
         this.isCurrentPage(summary.url) ? t('history.currentPage') : t('history.otherPage'),
         summary.screenshotPath ? t('history.hasScreenshot') : '',
@@ -267,7 +267,7 @@ export default class HistoryDrawerService {
       main.append(title, time, note, meta);
 
       const actions = document.createElement('div');
-      actions.className = 'dom-pointer-mcp__history-item-actions';
+      actions.className = 'dom-pointer__history-item-actions';
 
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
@@ -286,7 +286,7 @@ export default class HistoryDrawerService {
       deleteButton.type = 'button';
       deleteButton.dataset.action = 'delete-one';
       deleteButton.dataset.selectionId = summary.selectionId;
-      deleteButton.className = 'dom-pointer-mcp__history-danger';
+      deleteButton.className = 'dom-pointer__history-danger';
       deleteButton.textContent = t('history.delete');
 
       actions.append(copyButton, showButton, deleteButton);
@@ -382,10 +382,10 @@ export default class HistoryDrawerService {
 
   private createHistoryOverlay(target: HTMLElement, label: string): void {
     const overlay = document.createElement('div');
-    overlay.className = 'dom-pointer-mcp__overlay dom-pointer-mcp__overlay--history';
+    overlay.className = 'dom-pointer__overlay dom-pointer__overlay--history';
 
     const badge = document.createElement('span');
-    badge.className = 'dom-pointer-mcp__overlay-index dom-pointer-mcp__overlay-index--history';
+    badge.className = 'dom-pointer__overlay-index dom-pointer__overlay-index--history';
     badge.textContent = label;
     overlay.appendChild(badge);
 

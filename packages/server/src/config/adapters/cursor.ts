@@ -34,14 +34,14 @@ ${SKILL_BODY}`;
 function pointerEntry(port: number, launchMode: LaunchMode = 'npx') {
   if (launchMode === 'global') {
     return {
-      command: 'dom-pointer-mcp',
+      command: 'dom-pointer',
       args: ['start'],
       env: { MCP_POINTER_PORT: String(port) },
     };
   }
   return {
     command: 'npx',
-    args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer-mcp/server@latest', 'start'],
+    args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer/server@latest', 'start'],
     env: { MCP_POINTER_PORT: String(port) },
   };
 }

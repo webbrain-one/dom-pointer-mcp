@@ -11,7 +11,7 @@ import {
   SyncedCookie as CookieSyncPayload,
   CookieSyncAck,
   CookieConfigResponse,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import logger from '../utils/logger';
 
 function sleep(ms: number): Promise<void> {

@@ -4,16 +4,16 @@ import path from 'path';
 
 jest.mock('../logger', () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }));
 
-// Point ~/.jdtcli at a temp dir BEFORE the service module resolves its paths.
-const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jdtcli-test-'));
+// Point ~/.iramcli at a temp dir BEFORE the service module resolves its paths.
+const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'iramcli-test-'));
 jest.spyOn(os, 'homedir').mockReturnValue(TMP_HOME);
 
 // eslint-disable-next-line import/first, @typescript-eslint/no-var-requires
 const CookieWriterService = require('../services/cookie-writer-service').default;
 
-const JDTCLI_DIR = path.join(TMP_HOME, '.jdtcli');
-const CONFIG_PATH = path.join(JDTCLI_DIR, 'config.json');
-const COOKIES_PATH = path.join(JDTCLI_DIR, 'cookies.json');
+const IRAMCLI_DIR = path.join(TMP_HOME, '.iramcli');
+const CONFIG_PATH = path.join(IRAMCLI_DIR, 'config.json');
+const COOKIES_PATH = path.join(IRAMCLI_DIR, 'cookies.json');
 
 function cookie(name: string, value: string, domain: string) {
   return {
@@ -29,19 +29,19 @@ describe('CookieWriterService', () => {
   let svc: any;
 
   beforeEach(() => {
-    fs.rmSync(JDTCLI_DIR, { recursive: true, force: true });
+    fs.rmSync(IRAMCLI_DIR, { recursive: true, force: true });
     svc = new CookieWriterService();
   });
 
-  it('no-ops when ~/.jdtcli does not exist (does not create it)', () => {
+  it('no-ops when ~/.iramcli does not exist (does not create it)', () => {
     const ack = svc.sync('r1', [cookie('a', '1', '.jd.com')]);
     expect(ack.success).toBe(false);
-    expect(ack.reason).toBe('jdtcli-not-installed');
-    expect(fs.existsSync(JDTCLI_DIR)).toBe(false);
+    expect(ack.reason).toBe('iramcli-not-installed');
+    expect(fs.existsSync(IRAMCLI_DIR)).toBe(false);
   });
 
   it('collects parent-domain cookies for a target (CDP-style matching)', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     // No config → built-in default syncDomains (includes xingyun.jd.com).
     const ack = svc.sync('r2', [
       cookie('sso', 'TOKEN', '.jd.com'), // parent domain → applies to xingyun.jd.com
@@ -56,7 +56,7 @@ describe('CookieWriterService', () => {
   });
 
   it('respects syncDomains whitelist from config', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['mydb.jdfmgt.com'] }));
     const ack = svc.sync('r3', [
       cookie('rememberMe', 'RM', 'mydb.jdfmgt.com'),
@@ -67,7 +67,7 @@ describe('CookieWriterService', () => {
   });
 
   it('is idempotent: unchanged header does not bump capturedAt', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['xingyun.jd.com'] }));
     svc.sync('r4', [cookie('sso', 'TOKEN', '.jd.com')]);
     const first = readStore()['xingyun.jd.com'].capturedAt;
@@ -77,7 +77,7 @@ describe('CookieWriterService', () => {
   });
 
   it('preserves extra entry fields like logbook erp on merge', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['dongmonitor.jd.com'] }));
     fs.writeFileSync(COOKIES_PATH, JSON.stringify({
       'dongmonitor.jd.com': { cookieHeader: 'old=1', capturedAt: 1, erp: 'zhangsan' },
@@ -89,7 +89,7 @@ describe('CookieWriterService', () => {
   });
 
   it('does not clobber unrelated domains already in the store', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['xingyun.jd.com'] }));
     fs.writeFileSync(COOKIES_PATH, JSON.stringify({
       'mydb.jdfmgt.com': { cookieHeader: 'rememberMe=keep', capturedAt: 1 },
@@ -101,7 +101,7 @@ describe('CookieWriterService', () => {
   });
 
   it('writes to a custom path and creates its parent dir', () => {
-    fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['xingyun.jd.com'] }));
     const customDir = path.join(TMP_HOME, 'custom', 'nested');
     const customPath = path.join(customDir, 'ck.json');
@@ -114,8 +114,8 @@ describe('CookieWriterService', () => {
     expect(fs.existsSync(COOKIES_PATH)).toBe(false);
   });
 
-  it('custom path works even when ~/.jdtcli is absent', () => {
-    // no JDTCLI_DIR created
+  it('custom path works even when ~/.iramcli is absent', () => {
+    // no IRAMCLI_DIR created
     const customPath = path.join(TMP_HOME, 'elsewhere', 'ck.json');
     const ack = svc.sync('r9', [cookie('sso', 'T', '.jd.com')], customPath);
     expect(ack.success).toBe(true);
@@ -123,19 +123,19 @@ describe('CookieWriterService', () => {
   });
 
   describe('getConfigInfo', () => {
-    it('reports default path, live syncDomains, and jdtcli presence', () => {
-      fs.mkdirSync(JDTCLI_DIR, { recursive: true });
+    it('reports default path, live syncDomains, and iramcli presence', () => {
+      fs.mkdirSync(IRAMCLI_DIR, { recursive: true });
       fs.writeFileSync(CONFIG_PATH, JSON.stringify({ syncDomains: ['a.jd.com', 'b.jd.com'] }));
       const info = svc.getConfigInfo();
       expect(info.defaultCookiePath).toBe(COOKIES_PATH);
       expect(info.syncDomains).toEqual(['a.jd.com', 'b.jd.com']);
-      expect(info.jdtcliInstalled).toBe(true);
+      expect(info.iramcliInstalled).toBe(true);
     });
 
-    it('falls back to built-in domains and reports jdtcli missing', () => {
-      // no JDTCLI_DIR
+    it('falls back to built-in domains and reports iramcli missing', () => {
+      // no IRAMCLI_DIR
       const info = svc.getConfigInfo();
-      expect(info.jdtcliInstalled).toBe(false);
+      expect(info.iramcliInstalled).toBe(false);
       expect(info.syncDomains).toContain('xingyun.jd.com');
     });
   });

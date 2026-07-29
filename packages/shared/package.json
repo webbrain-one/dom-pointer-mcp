@@ -1,9 +1,9 @@
 {
-  "name": "@dom-pointer-mcp/shared",
-  "version": "1.0.0",
+  "name": "@jd/iram-dom-pointer-shared",
+  "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ymxfl/dom-pointer-mcp.git",
+    "url": "git@coding.jd.com:lizhenhua.81/dom-pointer.git",
     "directory": "packages/shared"
   },
   "type": "module",

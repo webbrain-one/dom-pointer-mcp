@@ -1,4 +1,4 @@
-import { BrowserCommand } from '@dom-pointer-mcp/shared/types';
+import { BrowserCommand } from '@jd/iram-dom-pointer-shared/types';
 import DebuggerService from './debugger-service';
 
 export default class BrowserActionRunner {

@@ -6,7 +6,7 @@ import {
   RawReferenceImage,
   SavedReferenceImage,
   ReferenceImageMimeType,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import { BASE_DIR } from '../utils/base-dir';
 import { formatLocalTimestamp } from '../utils/time';
 

@@ -1,4 +1,4 @@
-import { RawReferenceImage, ReferenceImageMimeType } from '@dom-pointer-mcp/shared/types';
+import { RawReferenceImage, ReferenceImageMimeType } from '@jd/iram-dom-pointer-shared/types';
 
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.8;

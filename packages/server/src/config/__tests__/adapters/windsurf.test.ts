@@ -134,9 +134,9 @@ describe('windsurfAdapter uninstall', () => {
       const fixture = [
         'before text',
         '',
-        '<!-- BEGIN dom-pointer-mcp skill -->',
+        '<!-- BEGIN dom-pointer skill -->',
         'some skill body',
-        '<!-- END dom-pointer-mcp skill -->',
+        '<!-- END dom-pointer skill -->',
         '',
         'after text',
         '',

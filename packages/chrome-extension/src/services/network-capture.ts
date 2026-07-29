@@ -1,4 +1,4 @@
-import { NetworkEntry } from '@dom-pointer-mcp/shared/types';
+import { NetworkEntry } from '@jd/iram-dom-pointer-shared/types';
 import DebuggerService from './debugger-service';
 
 type DebuggerEventHandler = (source: any, method: string, params: any) => void;

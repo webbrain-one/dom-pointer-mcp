@@ -1,7 +1,7 @@
 import NotePanelService from '../../services/note-panel-service';
 import SelectionStoreService from '../../services/selection-store-service';
 
-const PANEL_SELECTOR = '.dom-pointer-mcp__note-panel';
+const PANEL_SELECTOR = '.dom-pointer__note-panel';
 
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -93,7 +93,7 @@ describe('NotePanelService', () => {
     store.toggle(a);
     store.toggle(b);
 
-    const chips = document.querySelectorAll('.dom-pointer-mcp__note-chip');
+    const chips = document.querySelectorAll('.dom-pointer__note-chip');
     expect(chips).toHaveLength(2);
     const removeBtn = chips[1].querySelector('button') as HTMLButtonElement;
     removeBtn.click();
@@ -122,8 +122,8 @@ describe('NotePanelService', () => {
     store.toggle(el);
 
     const screenshotBtn = document
-      .querySelector('.dom-pointer-mcp__note-screenshot') as HTMLButtonElement;
-    const sendBtn = document.querySelector('.dom-pointer-mcp__note-send') as HTMLButtonElement;
+      .querySelector('.dom-pointer__note-screenshot') as HTMLButtonElement;
+    const sendBtn = document.querySelector('.dom-pointer__note-send') as HTMLButtonElement;
     screenshotBtn.click();
     sendBtn.click();
 
@@ -140,7 +140,7 @@ describe('NotePanelService', () => {
 
     const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
     textarea.value = 'keep me';
-    const sendBtn = document.querySelector('.dom-pointer-mcp__note-send') as HTMLButtonElement;
+    const sendBtn = document.querySelector('.dom-pointer__note-send') as HTMLButtonElement;
     sendBtn.click();
 
     await flushMicrotasks();
@@ -148,7 +148,7 @@ describe('NotePanelService', () => {
 
     expect(textarea.value).toBe('keep me');
     expect(sendBtn.disabled).toBe(false);
-    const errorBox = document.querySelector('.dom-pointer-mcp__note-error') as HTMLElement;
+    const errorBox = document.querySelector('.dom-pointer__note-error') as HTMLElement;
     expect(errorBox.hidden).toBe(false);
     expect(errorBox.textContent).toMatch(/network down/);
   });
@@ -160,7 +160,7 @@ describe('NotePanelService', () => {
     store.toggle(el);
     store.toggle(el); // back to 0 → panel destroyed
     store.toggle(el); // re-add → panel rebuilt
-    const newSendBtn = document.querySelector('.dom-pointer-mcp__note-send') as HTMLButtonElement;
+    const newSendBtn = document.querySelector('.dom-pointer__note-send') as HTMLButtonElement;
     store.toggle(el); // now 0 → panel destroyed again
     newSendBtn.click(); // detached button click; no panel to act on
     expect(onSend).not.toHaveBeenCalled();
@@ -173,7 +173,7 @@ describe('NotePanelService', () => {
 
     const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
     textarea.value = 'keep this note';
-    const copyBtn = document.querySelector('.dom-pointer-mcp__note-copy') as HTMLButtonElement;
+    const copyBtn = document.querySelector('.dom-pointer__note-copy') as HTMLButtonElement;
     copyBtn.click();
 
     await flushMicrotasks();
@@ -195,7 +195,7 @@ describe('NotePanelService', () => {
 
     const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
     textarea.value = 'http note';
-    const copyBtn = document.querySelector('.dom-pointer-mcp__note-copy') as HTMLButtonElement;
+    const copyBtn = document.querySelector('.dom-pointer__note-copy') as HTMLButtonElement;
 
     document.execCommand = jest.fn().mockReturnValue(true);
     const execCommand = document.execCommand as jest.Mock;
@@ -219,7 +219,7 @@ describe('NotePanelService', () => {
     store.toggle(b);
     expect(document.querySelector(PANEL_SELECTOR)).not.toBeNull();
 
-    const closeBtn = document.querySelector('.dom-pointer-mcp__note-close') as HTMLButtonElement;
+    const closeBtn = document.querySelector('.dom-pointer__note-close') as HTMLButtonElement;
     expect(closeBtn).not.toBeNull();
     closeBtn.click();
 

@@ -36,7 +36,7 @@ describe('SharedStateService', () => {
 
   it('uses a fixed home-directory path for the default state path', () => {
     expect(SharedStateService.DEFAULT_SHARED_STATE_PATH).toBe(
-      path.join(os.homedir(), '.dom-pointer-mcp', 'shared-state.json'),
+      path.join(os.homedir(), '.iramcli', 'dom-pointer', 'shared-state.json'),
     );
   });
 

@@ -10,8 +10,8 @@
 
 | 包 | 产物路径 | 说明 |
 | --- | --- | --- |
-| `@dom-pointer-mcp/server` | `packages/server/dist/cli.cjs` | 独立的 Node CLI（已 bundle 全部依赖） |
-| `@dom-pointer-mcp/chrome-extension` | `packages/chrome-extension/dist/` | Chrome unpacked extension 目录 |
+| `@dom-pointer/server` | `packages/server/dist/cli.cjs` | 独立的 Node CLI（已 bundle 全部依赖） |
+| `@jd/iram-dom-pointer-extension` | `packages/chrome-extension/dist/` | Chrome unpacked extension 目录 |
 
 两端通过 WebSocket（默认端口 `7007`）通信，必须先启动 server，扩展才能连上。
 
@@ -60,15 +60,15 @@ node packages/server/dist/cli.cjs config --uninstall claude --scope project
 
 > 服务端日志统一走 stderr，stdout 留给 MCP 协议使用，避免与 AI 工具的 JSON-RPC 流冲突。
 
-### 2. 全局链接为 `dom-pointer-mcp` 命令
+### 2. 全局链接为 `dom-pointer` 命令
 
 ```bash
 cd packages/server
 pnpm link --global
 
 # 之后即可直接调用
-dom-pointer-mcp start
-dom-pointer-mcp config
+dom-pointer start
+dom-pointer config
 ```
 
 ### 3. 在 AI 工具 MCP 配置中直接指向产物
@@ -81,7 +81,7 @@ dom-pointer-mcp config
     "pointer": {
       "command": "node",
       "args": [
-        "/absolute/path/to/dom-pointer-mcp/packages/server/dist/cli.cjs",
+        "/absolute/path/to/dom-pointer/packages/server/dist/cli.cjs",
         "start"
       ]
     }

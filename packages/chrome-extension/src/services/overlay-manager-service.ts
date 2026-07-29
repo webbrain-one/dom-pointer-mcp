@@ -6,11 +6,11 @@ interface OverlayWrapper {
   cleanup: () => void;
 }
 
-const OVERLAY_BASE_CLASS = 'dom-pointer-mcp__overlay';
-const HOVER_CLASS = 'dom-pointer-mcp__overlay--hover';
-const SELECTION_CLASS = 'dom-pointer-mcp__overlay--selection';
-const INSTANT_CLASS = 'dom-pointer-mcp__overlay--instant';
-const INDEX_BADGE_CLASS = 'dom-pointer-mcp__overlay-index';
+const OVERLAY_BASE_CLASS = 'dom-pointer__overlay';
+const HOVER_CLASS = 'dom-pointer__overlay--hover';
+const SELECTION_CLASS = 'dom-pointer__overlay--selection';
+const INSTANT_CLASS = 'dom-pointer__overlay--instant';
+const INDEX_BADGE_CLASS = 'dom-pointer__overlay-index';
 
 export default class OverlayManagerService {
   private hoverOverlay: OverlayWrapper | null = null;

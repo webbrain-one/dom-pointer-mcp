@@ -16,12 +16,12 @@ function createDeps(overrides: Partial<UpdateServiceDeps> = {}): UpdateServiceDe
 
 describe('detectLaunchHint', () => {
   it('detects npx from argv', () => {
-    expect(detectLaunchHint(['node', '/tmp/_npx/123/node_modules/@dom-pointer-mcp/server/dist/cli.cjs', 'start']))
+    expect(detectLaunchHint(['node', '/tmp/_npx/123/node_modules/@dom-pointer/server/dist/cli.cjs', 'start']))
       .toBe('npx');
   });
 
   it('detects global binary name', () => {
-    expect(detectLaunchHint(['dom-pointer-mcp', 'start'])).toBe('global');
+    expect(detectLaunchHint(['dom-pointer', 'start'])).toBe('global');
   });
 });
 

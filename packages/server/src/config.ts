@@ -74,7 +74,8 @@ export default async function configCommand(
     process.exit(1);
     return;
   }
-  const launchMode: LaunchMode = opts.global ? 'global' : 'npx';
+  // 内网分发：dom-pointer 命令随 @jd/iramcli 全局安装，恒用本地二进制启动，不再走 npx。
+  const launchMode: LaunchMode = 'global';
 
   // Interactive flows (no positional tool)
   if (!tool) {

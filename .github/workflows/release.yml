@@ -81,7 +81,7 @@ jobs:
           EXT_VERSION=$(node -p "require('./packages/chrome-extension/package.json').version")
           echo "version=${EXT_VERSION}" >> "$GITHUB_OUTPUT"
           # 通过远端 tag 判断，避免 shallow clone 下本地 tag 缺失导致误判为"新版本"
-          if git ls-remote --tags origin "refs/tags/@dom-pointer-mcp/chrome-extension@${EXT_VERSION}" | grep -q .; then
+          if git ls-remote --tags origin "refs/tags/@jd/iram-dom-pointer-extension@${EXT_VERSION}" | grep -q .; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -94,7 +94,7 @@ jobs:
       - name: Package Chrome extension for release
         if: steps.ext-version.outputs.changed == 'true'
         working-directory: packages/chrome-extension/dist
-        run: zip -r ../../../dom-pointer-mcp-chrome-extension.zip .
+        run: zip -r ../../../dom-pointer-chrome-extension.zip .
 
       - name: Determine release tag
         id: release-tag
@@ -103,7 +103,7 @@ jobs:
           # 扩展 Release 始终用扩展自身版本号，与 server 版本解耦。
           # 纯数字 tag 供扩展"检查更新"读取；带包名 tag 供归档溯源。
           VERSION="${{ steps.ext-version.outputs.version }}"
-          PKG_TAG="@dom-pointer-mcp/chrome-extension@${VERSION}"
+          PKG_TAG="@jd/iram-dom-pointer-extension@${VERSION}"
           git tag "$VERSION"
           git tag "$PKG_TAG"
           git push origin "$VERSION"
@@ -115,7 +115,7 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ steps.release-tag.outputs.tag }}
-          files: dom-pointer-mcp-chrome-extension.zip
+          files: dom-pointer-chrome-extension.zip
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -128,7 +128,7 @@ jobs:
       #   if: steps.changesets.outputs.published == 'true' || steps.ext-version.outputs.changed == 'true'
       #   uses: mnao305/chrome-extension-upload@v5.0.0
       #   with:
-      #     file-path: dom-pointer-mcp-chrome-extension.zip
+      #     file-path: dom-pointer-chrome-extension.zip
       #     extension-id: ${{ secrets.CHROME_EXTENSION_ID }}
       #     client-id: ${{ secrets.CHROME_CLIENT_ID }}
       #     client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}

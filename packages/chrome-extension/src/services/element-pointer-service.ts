@@ -3,7 +3,7 @@ import {
   RawReferenceImage,
   RawSelectionScreenshot,
   ScreenshotBounds,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import { ModifierKey } from '../utils/config';
 import { t } from '../i18n';
 import logger from '../utils/logger';
@@ -17,7 +17,7 @@ import ConfigStorageService from './config-storage-service';
 import { extractRawPointedDOMElement, dedupeElements } from '../utils/element';
 import { withExtensionUiHidden } from '../utils/screenshot';
 
-const POINTING_CLASS = 'dom-pointer-mcp--is-pointing';
+const POINTING_CLASS = 'dom-pointer--is-pointing';
 const SCREENSHOT_PADDING = 12;
 
 function isExtensionContextValid(): boolean {

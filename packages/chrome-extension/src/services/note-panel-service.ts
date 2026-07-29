@@ -1,7 +1,7 @@
 import {
   autoUpdate, computePosition, flip, limitShift, shift,
 } from '@floating-ui/dom';
-import { RawReferenceImage } from '@dom-pointer-mcp/shared/types';
+import { RawReferenceImage } from '@jd/iram-dom-pointer-shared/types';
 import SelectionStoreService from './selection-store-service';
 import buildReferenceImage from '../utils/reference-image';
 import logger from '../utils/logger';
@@ -20,10 +20,10 @@ function viewportClippedRect(el: HTMLElement): DOMRect {
   return new DOMRect(left, top, width, height);
 }
 
-const PANEL_CLASS = 'dom-pointer-mcp__note-panel';
-const CHIP_CLASS = 'dom-pointer-mcp__note-chip';
-const THUMB_CLASS = 'dom-pointer-mcp__note-thumb';
-const FLASH_CLASS = 'dom-pointer-mcp__overlay--flashing';
+const PANEL_CLASS = 'dom-pointer__note-panel';
+const CHIP_CLASS = 'dom-pointer__note-chip';
+const THUMB_CLASS = 'dom-pointer__note-thumb';
+const FLASH_CLASS = 'dom-pointer__overlay--flashing';
 
 export type OnSend = (
   elements: HTMLElement[],
@@ -121,33 +121,33 @@ export default class NotePanelService {
     this.root = document.createElement('div');
     this.root.className = PANEL_CLASS;
     this.root.innerHTML = `
-      <button type="button" class="dom-pointer-mcp__note-close" aria-label="Close" title="${t('notePanel.closeTitle')}">×</button>
-      <div class="dom-pointer-mcp__note-chips"></div>
-      <textarea class="dom-pointer-mcp__note-textarea"
+      <button type="button" class="dom-pointer__note-close" aria-label="Close" title="${t('notePanel.closeTitle')}">×</button>
+      <div class="dom-pointer__note-chips"></div>
+      <textarea class="dom-pointer__note-textarea"
         placeholder="${t('notePanel.placeholder')}"></textarea>
-      <div class="dom-pointer-mcp__note-thumbs" hidden></div>
-      <div class="dom-pointer-mcp__note-error" hidden></div>
-      <div class="dom-pointer-mcp__note-footer">
-        <span class="dom-pointer-mcp__note-hint">${t('notePanel.hint')}</span>
-        <div class="dom-pointer-mcp__note-actions">
-          <button type="button" class="dom-pointer-mcp__note-screenshot" title="${t('notePanel.screenshotTooltip')}" aria-label="${t('notePanel.screenshotTooltip')}" aria-pressed="false">
-            <span class="dom-pointer-mcp__camera-icon" aria-hidden="true"></span>
+      <div class="dom-pointer__note-thumbs" hidden></div>
+      <div class="dom-pointer__note-error" hidden></div>
+      <div class="dom-pointer__note-footer">
+        <span class="dom-pointer__note-hint">${t('notePanel.hint')}</span>
+        <div class="dom-pointer__note-actions">
+          <button type="button" class="dom-pointer__note-screenshot" title="${t('notePanel.screenshotTooltip')}" aria-label="${t('notePanel.screenshotTooltip')}" aria-pressed="false">
+            <span class="dom-pointer__camera-icon" aria-hidden="true"></span>
           </button>
-          <button type="button" class="dom-pointer-mcp__note-copy" title="${t('notePanel.copyTooltip')}">${t('notePanel.copy')}</button>
-          <button type="button" class="dom-pointer-mcp__note-send">${t('notePanel.send')}</button>
+          <button type="button" class="dom-pointer__note-copy" title="${t('notePanel.copyTooltip')}">${t('notePanel.copy')}</button>
+          <button type="button" class="dom-pointer__note-send">${t('notePanel.send')}</button>
         </div>
       </div>
     `;
     document.body.appendChild(this.root);
 
-    this.chipContainer = this.root.querySelector('.dom-pointer-mcp__note-chips');
-    this.thumbContainer = this.root.querySelector('.dom-pointer-mcp__note-thumbs');
+    this.chipContainer = this.root.querySelector('.dom-pointer__note-chips');
+    this.thumbContainer = this.root.querySelector('.dom-pointer__note-thumbs');
     this.textarea = this.root.querySelector('textarea');
-    this.sendBtn = this.root.querySelector('.dom-pointer-mcp__note-send');
-    this.copyBtn = this.root.querySelector('.dom-pointer-mcp__note-copy');
-    this.screenshotBtn = this.root.querySelector('.dom-pointer-mcp__note-screenshot');
-    this.closeBtn = this.root.querySelector('.dom-pointer-mcp__note-close');
-    this.errorText = this.root.querySelector('.dom-pointer-mcp__note-error');
+    this.sendBtn = this.root.querySelector('.dom-pointer__note-send');
+    this.copyBtn = this.root.querySelector('.dom-pointer__note-copy');
+    this.screenshotBtn = this.root.querySelector('.dom-pointer__note-screenshot');
+    this.closeBtn = this.root.querySelector('.dom-pointer__note-close');
+    this.errorText = this.root.querySelector('.dom-pointer__note-error');
 
     this.sendBtn!.addEventListener('click', () => { this.handleSend(); });
     this.copyBtn!.addEventListener('click', () => { this.handleCopy(); });

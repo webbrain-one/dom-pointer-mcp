@@ -5,7 +5,7 @@ import {
   RawPointedSelection,
   SavedSelectionScreenshot,
   SavedReferenceImage,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 
 // Server-processed data (extracted & enhanced)
 export interface ProcessedPointedDOMElement {

@@ -70,8 +70,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## 6. 发布流程
 
 本项目是 pnpm monorepo，含两个包：
-- `@dom-pointer-mcp/server` — 公开包，发布到 npm
-- `@dom-pointer-mcp/chrome-extension` — `private: true`，不发 npm，通过 GitHub Release 附件分发 zip
+- `@dom-pointer/server` — 公开包，发布到 npm
+- `@jd/iram-dom-pointer-extension` — `private: true`，不发 npm，通过 GitHub Release 附件分发 zip
 
 **用户说"发布"时**，全自动执行完整流程、无需逐步确认，遇 CI 失败或冲突自行排查修复：
 1. 基于 origin/main 创建修复分支（如当前不在 main 上）
@@ -86,4 +86,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 **关键陷阱与配置**：
 - `changesets/action` 的 `published` 输出仅当有包实际发布到 npm 才为 true；`private: true` 的包 bump 不触发它。因此扩展的打包/发布不能依赖该输出，需独立检测版本变化（对比 git tag）。
 - `.changeset/config.json` 的 `linked` 已解除（`[]`）：server 与 chrome-extension 版本完全独立。
-- 扩展 Release tag：始终用扩展自身版本号，同时打纯数字 `x.y.z`（供"检查更新"读取）+ 带包名 `@dom-pointer-mcp/chrome-extension@x.y.z`（归档）。server 走 npm + `@dom-pointer-mcp/server@x` tag，不再创建纯数字 Release。注意纯数字 tag 勿与历史遗留 server 纯数字 tag（1.7.0~1.7.3）冲突。
+- 扩展 Release tag：始终用扩展自身版本号，同时打纯数字 `x.y.z`（供"检查更新"读取）+ 带包名 `@jd/iram-dom-pointer-extension@x.y.z`（归档）。server 走 npm + `@dom-pointer/server@x` tag，不再创建纯数字 Release。注意纯数字 tag 勿与历史遗留 server 纯数字 tag（1.7.0~1.7.3）冲突。

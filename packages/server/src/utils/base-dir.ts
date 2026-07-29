@@ -5,6 +5,7 @@ import os from 'os';
 // Anchored to the user home directory rather than os.tmpdir() so every
 // server process resolves the same path regardless of the TMPDIR env var,
 // which can differ between processes and split reads from writes.
-// mac/Linux: ~/.dom-pointer-mcp
-// Windows:   C:\Users\<user>\.dom-pointer-mcp
-export const BASE_DIR = path.join(os.homedir(), '.dom-pointer-mcp');
+// 统一收纳到 iramcli 的配置根下：
+// mac/Linux: ~/.iramcli/dom-pointer
+// Windows:   C:\Users\<user>\.iramcli\dom-pointer
+export const BASE_DIR = path.join(os.homedir(), '.iramcli', 'dom-pointer');

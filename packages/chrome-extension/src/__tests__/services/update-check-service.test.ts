@@ -13,8 +13,8 @@ function createDeps(overrides: Partial<UpdateCheckDeps> = {}): UpdateCheckDeps {
     requestChromeUpdateCheck: async () => 'unsupported',
     fetchGithubLatest: async () => ({
       version: '1.6.1',
-      releaseUrl: 'https://github.com/ymxfl/dom-pointer-mcp/releases/tag/1.6.1',
-      zipUrl: 'https://github.com/ymxfl/dom-pointer-mcp/releases/download/1.6.1/dom-pointer-mcp-chrome-extension.zip',
+      releaseUrl: 'http://coding.jd.com/lizhenhua.81/dom-pointer/releases/tag/1.6.1',
+      zipUrl: 'http://coding.jd.com/lizhenhua.81/dom-pointer/releases/download/1.6.1/dom-pointer-chrome-extension.zip',
     }),
     ...overrides,
   };
@@ -25,10 +25,10 @@ describe('checkExtensionUpdate', () => {
     const result = await checkExtensionUpdate('github', createDeps({
       fetchGithubLatest: async () => ({
         version: '1.7.0',
-        releaseUrl: 'https://github.com/ymxfl/dom-pointer-mcp/releases/tag/1.7.0',
+        releaseUrl: 'http://coding.jd.com/lizhenhua.81/dom-pointer/releases/tag/1.7.0',
         zipUrl: 'https://example.com/ext.zip',
       }),
-    }));
+    }), false);
 
     expect(result).toMatchObject({
       status: 'update-available',
@@ -41,7 +41,7 @@ describe('checkExtensionUpdate', () => {
   });
 
   it('reports up-to-date on GitHub when versions match', async () => {
-    const result = await checkExtensionUpdate('github', createDeps());
+    const result = await checkExtensionUpdate('github', createDeps(), false);
     expect(result.status).toBe('up-to-date');
     expect(result.channel).toBe('github');
     expect(result.messageKey).toBe('popup.updateUpToDate');
@@ -52,7 +52,7 @@ describe('checkExtensionUpdate', () => {
       fetchGithubLatest: async () => {
         throw new Error('network down');
       },
-    }));
+    }), false);
     expect(result.status).toBe('error');
     expect(result.detail).toContain('network down');
   });
@@ -60,7 +60,7 @@ describe('checkExtensionUpdate', () => {
   it('uses Chrome Web Store when update_available', async () => {
     const result = await checkExtensionUpdate('chrome-web-store', createDeps({
       requestChromeUpdateCheck: async () => 'update_available',
-    }));
+    }), false);
     expect(result).toMatchObject({
       status: 'update-available',
       channel: 'chrome-web-store',
@@ -76,9 +76,9 @@ describe('checkExtensionUpdate', () => {
       requestChromeUpdateCheck,
       fetchGithubLatest: async () => ({
         version: '1.8.0',
-        releaseUrl: 'https://github.com/ymxfl/dom-pointer-mcp/releases/tag/1.8.0',
+        releaseUrl: 'http://coding.jd.com/lizhenhua.81/dom-pointer/releases/tag/1.8.0',
       }),
-    }));
+    }), false);
     expect(requestChromeUpdateCheck).not.toHaveBeenCalled();
     expect(result.channel).toBe('github');
     expect(result.latestVersion).toBe('1.8.0');
@@ -90,9 +90,9 @@ describe('checkExtensionUpdate', () => {
       requestChromeUpdateCheck: async () => 'unsupported',
       fetchGithubLatest: async () => ({
         version: '1.9.0',
-        releaseUrl: 'https://github.com/ymxfl/dom-pointer-mcp/releases/tag/1.9.0',
+        releaseUrl: 'http://coding.jd.com/lizhenhua.81/dom-pointer/releases/tag/1.9.0',
       }),
-    }));
+    }), false);
     expect(result.status).toBe('update-available');
     expect(result.channel).toBe('github');
   });
@@ -101,22 +101,33 @@ describe('checkExtensionUpdate', () => {
     const result = await checkExtensionUpdate('auto', createDeps({
       getInstallType: async () => 'normal',
       requestChromeUpdateCheck: async () => 'update_available',
-    }));
+    }), false);
     expect(result.channel).toBe('chrome-web-store');
     expect(result.status).toBe('update-available');
+  });
+
+  it('short-circuits to up-to-date by default (intranet distribution)', async () => {
+    const fetchGithubLatest = jest.fn(async () => ({
+      version: '9.9.9',
+      releaseUrl: 'http://x/9.9.9',
+    }));
+    const result = await checkExtensionUpdate('github', createDeps({ fetchGithubLatest }));
+    expect(result.status).toBe('up-to-date');
+    expect(result.latestVersion).toBe('1.6.1');
+    expect(fetchGithubLatest).not.toHaveBeenCalled();
   });
 });
 
 describe('pickLatestExtensionRelease', () => {
   it('ignores server package-scoped releases and picks the bare-semver extension release', () => {
     const result = pickLatestExtensionRelease([
-      { tag_name: '@dom-pointer-mcp/server@1.7.5', html_url: 'https://x/server175' },
+      { tag_name: '@dom-pointer/server@1.7.5', html_url: 'https://x/server175' },
       {
         tag_name: '1.7.4',
         html_url: 'https://x/174',
         assets: [{ name: EXTENSION_ZIP_NAME, browser_download_url: 'https://x/174.zip' }],
       },
-      { tag_name: '@dom-pointer-mcp/server@1.7.3', html_url: 'https://x/server173' },
+      { tag_name: '@dom-pointer/server@1.7.3', html_url: 'https://x/server173' },
     ]);
     expect(result).toEqual({
       version: '1.7.4',
@@ -144,7 +155,7 @@ describe('pickLatestExtensionRelease', () => {
 
   it('returns null when no extension release exists', () => {
     const result = pickLatestExtensionRelease([
-      { tag_name: '@dom-pointer-mcp/server@1.7.5', html_url: 'https://x/server' },
+      { tag_name: '@dom-pointer/server@1.7.5', html_url: 'https://x/server' },
     ]);
     expect(result).toBeNull();
   });

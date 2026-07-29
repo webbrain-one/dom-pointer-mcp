@@ -1,10 +1,10 @@
 <img width="1774" height="887" alt="DOM-Pointer-MCP banner" src="https://github.com/user-attachments/assets/e948b838-7ee5-4a24-90d7-a2b733d82f75" />
 
-[![CI](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml)
-[![Release](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/release.yml)
-[![npm version](https://img.shields.io/npm/v/@dom-pointer-mcp/server?label=Server)](https://www.npmjs.com/package/@dom-pointer-mcp/server)
-[![Chrome Extension](https://img.shields.io/github/package-json/v/ymxfl/dom-pointer-mcp?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](https://github.com/ymxfl/dom-pointer-mcp/releases)
-[![License: MIT](https://img.shields.io/github/license/ymxfl/dom-pointer-mcp?label=License)](https://github.com/ymxfl/dom-pointer-mcp/blob/main/LICENSE)
+[![CI](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml)
+[![Release](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml)
+[![npm version](https://img.shields.io/npm/v/@dom-pointer/server?label=Server)](https://www.npmjs.com/package/@dom-pointer/server)
+[![Chrome Extension](https://img.shields.io/github/package-json/v/lizhenhua.81/dom-pointer?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](http://coding.jd.com/lizhenhua.81/dom-pointer/releases)
+[![License: MIT](https://img.shields.io/github/license/lizhenhua.81/dom-pointer?label=License)](http://coding.jd.com/lizhenhua.81/dom-pointer/blob/main/LICENSE)
 
 **Languages**: **简体中文** · [English](./README.en.md)
 
@@ -55,7 +55,7 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 
 从 GitHub Release 下载安装：
 
-1. 从 [最新 release](https://github.com/ymxfl/dom-pointer-mcp/releases/latest) 下载 [`dom-pointer-mcp-chrome-extension.zip`](https://github.com/ymxfl/dom-pointer-mcp/releases/latest/download/dom-pointer-mcp-chrome-extension.zip)
+1. 从 [最新 release](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest) 下载 [`dom-pointer-chrome-extension.zip`](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest/download/dom-pointer-chrome-extension.zip)
 2. 解压到本地任意目录
 3. Chrome → 设置 → 扩展程序 → 开启 **开发者模式**
 4. 点击"加载已解压的扩展程序"，选择解压目录
@@ -80,7 +80,7 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 运行 `config` 命令，一键为你的 AI 工具安装 MCP server + Skill + 可选的slash命令：
 
 ```bash
-npx -y @dom-pointer-mcp/server config
+npx -y @dom-pointer/server config
 ```
 
 会依次问你：
@@ -93,23 +93,23 @@ npx -y @dom-pointer-mcp/server config
 
 每个 agent 会按 `installed` / `degraded` / `skipped` / `failed` 分项报告结果。
 
-> **💡 切换为英文界面：** 加 `--lang en` 即可，如 `npx -y @dom-pointer-mcp/server config --lang en`。
+> **💡 切换为英文界面：** 加 `--lang en` 即可，如 `npx -y @dom-pointer/server config --lang en`。
 
 <details>
 <summary>非交互式（脚本 / CI）</summary>
 
 ```bash
 # 安装单个 agent
-npx -y @dom-pointer-mcp/server config claude       # 也支持 cursor / windsurf / codex / opencode / joycode / generic
-npx -y @dom-pointer-mcp/server config claude --scope project
+npx -y @dom-pointer/server config claude       # 也支持 cursor / windsurf / codex / opencode / joycode / generic
+npx -y @dom-pointer/server config claude --scope project
 
 # 使用全局安装的 bin（不走 npx fetch，离线可用）
-npx -y @dom-pointer-mcp/server config claude --scope user --global
+npx -y @dom-pointer/server config claude --scope user --global
 
 # 卸载
-npx -y @dom-pointer-mcp/server config --uninstall            # 交互式卸载
-npx -y @dom-pointer-mcp/server config --uninstall claude     # 单个 agent
-npx -y @dom-pointer-mcp/server config --uninstall claude --scope project
+npx -y @dom-pointer/server config --uninstall            # 交互式卸载
+npx -y @dom-pointer/server config --uninstall claude     # 单个 agent
+npx -y @dom-pointer/server config --uninstall claude --scope project
 ```
 
 </details>
@@ -119,17 +119,17 @@ npx -y @dom-pointer-mcp/server config --uninstall claude --scope project
 
 ```bash
 # 1. 全局安装（仅需一次）
-npm install -g @dom-pointer-mcp/server
+npm install -g @dom-pointer/server
 
 # 2. 配置时选择 global 模式
-dom-pointer-mcp config --global
+dom-pointer config --global
 # 或非交互式
-dom-pointer-mcp config claude --scope user --global
+dom-pointer config claude --scope user --global
 ```
 
 升级时只需：
 ```bash
-npm update -g @dom-pointer-mcp/server
+npm update -g @dom-pointer/server
 ```
 
 </details>
@@ -223,15 +223,15 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 
 ### 扩展连不上
 
-1. 确认 MCP server 已启动：`npx -y @dom-pointer-mcp/server@latest start`
+1. 确认 MCP server 已启动：`npx -y @dom-pointer/server@latest start`
 2. 查看浏览器控制台的 WebSocket 报错
 3. 确认 7007 端口没有被防火墙拦截
 
 ### AI 工具看不到 MCP 工具
 
 1. 配置后重启 AI 工具
-2. 再跑一次 `npx -y @dom-pointer-mcp/server config`，确认你的工具同时显示 MCP 和 Skill 为 `installed`
-3. 确认 server 在跑：`npx -y @dom-pointer-mcp/server@latest start`
+2. 再跑一次 `npx -y @dom-pointer/server config`，确认你的工具同时显示 MCP 和 Skill 为 `installed`
+3. 确认 server 在跑：`npx -y @dom-pointer/server@latest start`
 
 ### 弹窗显示 "Server unreachable"
 

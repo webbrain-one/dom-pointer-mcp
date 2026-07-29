@@ -1,11 +1,11 @@
-import { SyncedCookie } from '@dom-pointer-mcp/shared/types';
+import { SyncedCookie } from '@jd/iram-dom-pointer-shared/types';
 import logger from '../utils/logger';
 import { ElementSenderService } from './element-sender-service';
 
 // Denoise gate only — NOT the security boundary. The server's syncDomains
-// (read from ~/.jdtcli/config.json) is the authoritative whitelist. This list
+// (read from ~/.iramcli/config.json) is the authoritative whitelist. This list
 // exists so onChanged for unrelated domains doesn't wake the worker / push.
-// Keep in sync with jdtcli lib/config.js DEFAULT_SYNC_DOMAINS.
+// Keep in sync with iramcli lib/config.js DEFAULT_SYNC_DOMAINS.
 const SYNC_DOMAINS = [
   'mydb.jdfmgt.com',
   'xingyun.jd.com',

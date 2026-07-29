@@ -1,18 +1,18 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SyncedCookie, CookieSyncAck, CookieConfigResponse } from '@dom-pointer-mcp/shared/types';
+import { SyncedCookie, CookieSyncAck, CookieConfigResponse } from '@jd/iram-dom-pointer-shared/types';
 import logger from '../logger';
 
-// Writes jdtcli's ~/.jdtcli/cookies.json from cookies pushed by the browser extension.
-// Domain matching mirrors jdtcli's CDP capture (lib/chrome-cdp.js): for each target
-// domain (a jdtcli store key), collect every cookie whose domain applies to it —
+// Writes iramcli's ~/.iramcli/cookies.json from cookies pushed by the browser extension.
+// Domain matching mirrors iramcli's CDP capture (lib/chrome-cdp.js): for each target
+// domain (a iramcli store key), collect every cookie whose domain applies to it —
 // i.e. the target domain equals, or is a subdomain of, the cookie's domain.
 // See docs/superpowers/specs/2026-07-28-扩展自动同步cookie-design.md
 
-const JDTCLI_DIR = path.join(os.homedir(), '.jdtcli');
-const CONFIG_PATH = path.join(JDTCLI_DIR, 'config.json');
-const DEFAULT_COOKIES_PATH = path.join(JDTCLI_DIR, 'cookies.json');
+const IRAMCLI_DIR = path.join(os.homedir(), '.iramcli');
+const CONFIG_PATH = path.join(IRAMCLI_DIR, 'config.json');
+const DEFAULT_COOKIES_PATH = path.join(IRAMCLI_DIR, 'cookies.json');
 
 const DEFAULT_SYNC_DOMAINS = [
   'mydb.jdfmgt.com',
@@ -69,12 +69,12 @@ export default class CookieWriterService {
     return {
       defaultCookiePath: DEFAULT_COOKIES_PATH,
       syncDomains: this.loadSyncDomains(),
-      jdtcliInstalled: fs.existsSync(JDTCLI_DIR),
+      iramcliInstalled: fs.existsSync(IRAMCLI_DIR),
     };
   }
 
   // Returns the ack payload; never throws (best-effort background sync).
-  // cookiePath: absolute target path; empty/omitted → default ~/.jdtcli/cookies.json.
+  // cookiePath: absolute target path; empty/omitted → default ~/.iramcli/cookies.json.
   public sync(requestId: string, cookies: SyncedCookie[], cookiePath?: string): CookieSyncAck {
     const emptyAck = (success: boolean, reason?: string): CookieSyncAck => ({
       requestId,
@@ -86,11 +86,11 @@ export default class CookieWriterService {
 
     const targetPath = cookiePath && cookiePath.trim() ? cookiePath.trim() : DEFAULT_COOKIES_PATH;
 
-    // Guard the default (~/.jdtcli): don't create it if jdtcli isn't installed.
+    // Guard the default (~/.iramcli): don't create it if iramcli isn't installed.
     // For a custom path, ensure its parent dir exists.
     if (targetPath === DEFAULT_COOKIES_PATH) {
-      if (!fs.existsSync(JDTCLI_DIR)) {
-        return emptyAck(false, 'jdtcli-not-installed');
+      if (!fs.existsSync(IRAMCLI_DIR)) {
+        return emptyAck(false, 'iramcli-not-installed');
       }
     } else {
       const dir = path.dirname(targetPath);

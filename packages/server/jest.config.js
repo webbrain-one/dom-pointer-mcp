@@ -14,6 +14,6 @@ export default {
     }],
   },
   moduleNameMapper: {
-    '^@dom-pointer-mcp/shared/(.*)$': '<rootDir>/../shared/src/$1',
+    '^@jd/iram-dom-pointer-shared/(.*)$': '<rootDir>/../shared/src/$1',
   },
 };

@@ -1,20 +1,21 @@
 {
-  "name": "@dom-pointer-mcp/server",
-  "version": "1.8.1",
+  "name": "@jd/iram-dom-pointer-server",
+  "version": "0.1.0",
   "description": "MCP Server for DOM element pointing - WebSocket bridge for element targeting",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ymxfl/dom-pointer-mcp.git",
+    "url": "git@coding.jd.com:lizhenhua.81/dom-pointer.git",
     "directory": "packages/server"
   },
   "type": "module",
   "bin": {
-    "dom-pointer-mcp": "dist/cli.cjs"
+    "dom-pointer": "dist/cli.cjs"
   },
   "scripts": {
-    "build": "pnpm clean && esbuild src/cli.ts --outfile=dist/cli.cjs --format=cjs --bundle --platform=node --target=node20 --sourcemap --define:DOM_POINTER_MCP_VERSION=\\\"$npm_package_version\\\"",
+    "build": "pnpm clean && esbuild src/cli.ts --outfile=dist/cli.cjs --format=cjs --bundle --platform=node --target=node20 --sourcemap --define:DOM_POINTER_VERSION=\\\"$npm_package_version\\\" && pnpm bundle-extension",
+    "bundle-extension": "rm -rf extension && cp -r ../chrome-extension/dist extension",
     "dev": "tsx watch src/cli.ts start",
-    "clean": "rm -rf dist",
+    "clean": "rm -rf dist extension",
     "typecheck": "tsc --noEmit",
     "link:global": "pnpm build && pnpm link --global",
     "build:start": "node dist/cli.cjs start",
@@ -29,7 +30,7 @@
     "ws": "^8.16.0"
   },
   "devDependencies": {
-    "@dom-pointer-mcp/shared": "workspace:*",
+    "@jd/iram-dom-pointer-shared": "workspace:*",
     "@types/jest": "^30.0.0",
     "@types/ws": "^8.5.10",
     "esbuild": "catalog:",
@@ -39,7 +40,8 @@
     "typescript": "catalog:"
   },
   "files": [
-    "dist"
+    "dist",
+    "extension"
   ],
   "keywords": [
     "mcp",
@@ -48,6 +50,6 @@
     "websocket",
     "element-targeting"
   ],
-  "author": "ymxfl",
+  "author": "lizhenhua.81",
   "license": "MIT"
 }

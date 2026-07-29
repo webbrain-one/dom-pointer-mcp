@@ -20,8 +20,8 @@ import {
 } from '../trigger-content';
 
 const MCP_SERVER_NAME = 'dom-pointer';
-const RULE_BEGIN = '<!-- BEGIN dom-pointer-mcp skill -->';
-const RULE_END = '<!-- END dom-pointer-mcp skill -->';
+const RULE_BEGIN = '<!-- BEGIN dom-pointer skill -->';
+const RULE_END = '<!-- END dom-pointer skill -->';
 
 function buildRuleSection(): string {
   return `${RULE_BEGIN}
@@ -58,13 +58,13 @@ function stripRuleBlock(existing: string): { changed: boolean; next: string } {
 function buildMcpConfig(port: number, existingMcpServers: Record<string, unknown> = {}, launchMode: LaunchMode = 'npx') {
   const entry = launchMode === 'global'
     ? {
-      command: 'dom-pointer-mcp',
+      command: 'dom-pointer',
       args: ['start'],
       env: { MCP_POINTER_PORT: String(port) },
     }
     : {
       command: 'npx',
-      args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer-mcp/server@latest', 'start'],
+      args: ['-y', '--registry=https://registry.npmjs.org/', '@dom-pointer/server@latest', 'start'],
       env: { MCP_POINTER_PORT: String(port) },
     };
   return {
@@ -225,7 +225,7 @@ ${SKILL_BODY}`;
         const { changed, next } = stripRuleBlock(existing);
         if (!changed) {
           return {
-            status: 'skipped', scope, path: filePath, message: 'No dom-pointer-mcp block found',
+            status: 'skipped', scope, path: filePath, message: 'No dom-pointer block found',
           };
         }
         await writeFileEnsuringDir(filePath, next);

@@ -136,7 +136,7 @@ describe('codexAdapter uninstall', () => {
       '',
       '[mcp_servers.dom-pointer]',
       'command = "npx"',
-      'args = ["-y", "@dom-pointer-mcp/server@latest", "start"]',
+      'args = ["-y", "@dom-pointer/server@latest", "start"]',
       '',
       '[mcp_servers.dom-pointer.env]',
       'MCP_POINTER_PORT = "7007"',

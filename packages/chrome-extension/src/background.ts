@@ -1,4 +1,4 @@
-import { ConnectionStatus, PointerMessageType } from '@dom-pointer-mcp/shared/types';
+import { ConnectionStatus, PointerMessageType } from '@jd/iram-dom-pointer-shared/types';
 import logger from './utils/logger';
 import { ElementSenderService } from './services/element-sender-service';
 import { CookieSyncService } from './services/cookie-sync-service';
@@ -40,7 +40,7 @@ async function initialize() {
   // Create the service (no connection on startup)
   elementSender = new ElementSenderService();
 
-  // Auto-sync jd cookies to jdtcli via the MCP server (only when enabled).
+  // Auto-sync jd cookies to iramcli via the MCP server (only when enabled).
   cookieSync = new CookieSyncService(() => ({
     enabled: currentConfig.cookieSync.enabled,
     cookiePath: currentConfig.cookieSync.cookiePath,

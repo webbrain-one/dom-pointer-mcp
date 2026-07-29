@@ -5,8 +5,9 @@ import serverVersion from '../version';
 
 const execFileAsync = promisify(execFile);
 
-export const NPM_PACKAGE_NAME = '@dom-pointer-mcp/server';
-export const NPM_LATEST_URL = `https://registry.npmjs.org/${NPM_PACKAGE_NAME}/latest`;
+export const NPM_PACKAGE_NAME = '@jd/iramcli';
+export const NPM_REGISTRY = 'http://registry.m.jd.com';
+export const NPM_LATEST_URL = `${NPM_REGISTRY}/${NPM_PACKAGE_NAME}/latest`;
 
 export type UpdateAction = 'check' | 'apply';
 export type LaunchHint = 'npx' | 'global' | 'unknown';
@@ -37,10 +38,10 @@ export function detectLaunchHint(
   execPath: string = process.execPath,
 ): LaunchHint {
   const joined = `${argv.join(' ')} ${execPath}`.toLowerCase();
-  if (joined.includes('npx') || joined.includes('_npx') || joined.includes('@dom-pointer-mcp/server@')) {
+  if (joined.includes('npx') || joined.includes('_npx') || joined.includes('@dom-pointer/server@')) {
     return 'npx';
   }
-  if (joined.includes('dom-pointer-mcp')) {
+  if (joined.includes('dom-pointer')) {
     return 'global';
   }
   return 'unknown';
@@ -68,7 +69,7 @@ export function createDefaultUpdateServiceDeps(): UpdateServiceDeps {
     },
     detectLaunchHint: () => detectLaunchHint(),
     runGlobalInstall: async () => {
-      await execFileAsync('npm', ['install', '-g', `${NPM_PACKAGE_NAME}@latest`], {
+      await execFileAsync('npm', ['install', '-g', `${NPM_PACKAGE_NAME}@latest`, '--registry', NPM_REGISTRY], {
         timeout: 120_000,
       });
     },
@@ -76,7 +77,7 @@ export function createDefaultUpdateServiceDeps(): UpdateServiceDeps {
 }
 
 /**
- * Check npm for a newer @dom-pointer-mcp/server, optionally apply a global install.
+ * Check npm for a newer @dom-pointer/server, optionally apply a global install.
  * @author zgx
  */
 export async function runServerUpdate(
@@ -123,7 +124,7 @@ export async function runServerUpdate(
       launchHint,
       applied: false,
       message: `Update available: ${currentVersion} → ${latestVersion}. `
-        + 'Run `/pointed update apply` or `dom-pointer-mcp update --apply`.',
+        + 'Run `/pointed update apply` or `dom-pointer update --apply`.',
     };
   }
 

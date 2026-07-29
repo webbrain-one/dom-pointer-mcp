@@ -200,7 +200,7 @@ export interface PointerMessage {
   timestamp: number;
 }
 
-// Cookie sync between extension and MCP server (writes jdtcli ~/.jdtcli/cookies.json)
+// Cookie sync between extension and MCP server (writes iramcli ~/.iramcli/cookies.json)
 export interface SyncedCookie {
   name: string;
   value: string;
@@ -214,7 +214,7 @@ export interface SyncedCookie {
 export interface CookieSyncRequest {
   requestId: string;
   cookies: SyncedCookie[];
-  // Absolute path to write to; empty/omitted → server default (~/.jdtcli/cookies.json).
+  // Absolute path to write to; empty/omitted → server default (~/.iramcli/cookies.json).
   cookiePath?: string;
 }
 
@@ -232,12 +232,12 @@ export interface CookieConfigRequest {
 
 export interface CookieConfigResponse {
   requestId: string;
-  // Absolute default cookie path (server-resolved ~/.jdtcli/cookies.json).
+  // Absolute default cookie path (server-resolved ~/.iramcli/cookies.json).
   defaultCookiePath: string;
-  // syncDomains read live from jdtcli config (or server built-in defaults).
+  // syncDomains read live from iramcli config (or server built-in defaults).
   syncDomains: string[];
-  // Whether ~/.jdtcli exists (jdtcli installed).
-  jdtcliInstalled: boolean;
+  // Whether ~/.iramcli exists (iramcli installed).
+  iramcliInstalled: boolean;
 }
 
 export interface BrowserCommand {

@@ -1,4 +1,4 @@
-const PLUGIN_CLASS_PREFIX = 'dom-pointer-mcp';
+const PLUGIN_CLASS_PREFIX = 'dom-pointer';
 
 function isPluginOwn(el: HTMLElement): boolean {
   if (typeof el.className !== 'string') return false;

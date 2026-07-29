@@ -6,7 +6,7 @@
  * Never touch proxy / ctx / setupState / refs — those are Reactive Proxies and
  * accessing them triggers getters / dependency collection / side effects.
  */
-import type { ComponentInfo, ComponentAncestor } from '@dom-pointer-mcp/shared/types';
+import type { ComponentInfo, ComponentAncestor } from '@jd/iram-dom-pointer-shared/types';
 import type { ComponentExtractor } from './types';
 
 function isUserFile(filePath: string): boolean {

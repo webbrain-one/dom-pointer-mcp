@@ -1,4 +1,4 @@
-import { LogLevel } from '@dom-pointer-mcp/shared/logger';
+import { LogLevel } from '@jd/iram-dom-pointer-shared/logger';
 import { Locale } from '../i18n/types';
 
 export type ModifierKey = 'Alt' | 'Ctrl' | 'Meta';
@@ -24,7 +24,7 @@ export interface ExtensionConfig {
   };
   cookieSync: {
     enabled: boolean;
-    // Absolute path the server writes cookies to. Empty = server default (~/.jdtcli/cookies.json).
+    // Absolute path the server writes cookies to. Empty = server default (~/.iramcli/cookies.json).
     cookiePath: string;
   };
   // 浏览器自动化保活开关。开启后使用 chrome.alarms + WS keep-alive 常驻连接，

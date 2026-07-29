@@ -89,13 +89,13 @@ fi
 DIST_CLI="$REPO_ROOT/packages/server/dist/cli.cjs"
 
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
-  echo "Building @dom-pointer-mcp/server..."
-  "$PNPM_BIN" --dir "$REPO_ROOT" --filter "@dom-pointer-mcp/server" build
+  echo "Building @dom-pointer/server..."
+  "$PNPM_BIN" --dir "$REPO_ROOT" --filter "@dom-pointer/server" build
 fi
 
 if [[ ! -f "$DIST_CLI" ]]; then
   echo "Cannot find built CLI: $DIST_CLI" >&2
-  echo "Run: pnpm --filter @dom-pointer-mcp/server build" >&2
+  echo "Run: pnpm --filter @dom-pointer/server build" >&2
   exit 1
 fi
 

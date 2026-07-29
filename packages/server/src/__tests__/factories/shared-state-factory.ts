@@ -1,4 +1,4 @@
-import { RawPointedDOMElement, PointerMessageType } from '@dom-pointer-mcp/shared/types';
+import { RawPointedDOMElement, PointerMessageType } from '@jd/iram-dom-pointer-shared/types';
 import {
   SharedState, SharedStateData, ProcessedPointedDOMElement,
 } from '../../types';

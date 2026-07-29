@@ -12,20 +12,20 @@ describe('withExtensionUiHidden', () => {
 
   afterEach(() => {
     window.requestAnimationFrame = originalRequestAnimationFrame;
-    document.documentElement.classList.remove('dom-pointer-mcp--capturing-screenshot');
+    document.documentElement.classList.remove('dom-pointer--capturing-screenshot');
   });
 
   it('hides extension UI while capturing and restores it afterwards', async () => {
     const operation = jest.fn(async () => {
       expect(document.documentElement.classList).toContain(
-        'dom-pointer-mcp--capturing-screenshot',
+        'dom-pointer--capturing-screenshot',
       );
       return 'captured';
     });
 
     await expect(withExtensionUiHidden(operation)).resolves.toBe('captured');
     expect(document.documentElement.classList).not.toContain(
-      'dom-pointer-mcp--capturing-screenshot',
+      'dom-pointer--capturing-screenshot',
     );
   });
 
@@ -35,7 +35,7 @@ describe('withExtensionUiHidden', () => {
     })).rejects.toThrow('capture failed');
 
     expect(document.documentElement.classList).not.toContain(
-      'dom-pointer-mcp--capturing-screenshot',
+      'dom-pointer--capturing-screenshot',
     );
   });
 });

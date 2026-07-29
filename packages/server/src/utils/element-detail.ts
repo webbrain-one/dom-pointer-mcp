@@ -4,12 +4,12 @@ import {
   DEFAULT_CSS_LEVEL,
   DEFAULT_TEXT_DETAIL,
   TextDetailLevel,
-} from '@dom-pointer-mcp/shared/types';
+} from '@jd/iram-dom-pointer-shared/types';
 import {
   CSS_LEVEL_FIELD_MAP,
   isValidCSSLevel,
   isValidTextDetail,
-} from '@dom-pointer-mcp/shared/detail';
+} from '@jd/iram-dom-pointer-shared/detail';
 import { ProcessedPointedDOMElement, SerializedDOMElement } from '../types';
 
 export interface DetailParameters {

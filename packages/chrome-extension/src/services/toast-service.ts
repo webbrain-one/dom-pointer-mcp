@@ -24,7 +24,7 @@ export default class ToastService {
     this.shown = true;
 
     this.container = document.createElement('div');
-    this.container.id = 'dom-pointer-mcp-toast-root';
+    this.container.id = 'dom-pointer-toast-root';
     this.shadow = this.container.attachShadow({ mode: 'closed' });
 
     const style = document.createElement('style');

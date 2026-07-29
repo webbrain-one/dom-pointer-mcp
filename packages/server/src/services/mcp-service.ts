@@ -4,7 +4,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { CSS_DETAIL_OPTIONS, TEXT_DETAIL_OPTIONS } from '@dom-pointer-mcp/shared/detail';
+import { CSS_DETAIL_OPTIONS, TEXT_DETAIL_OPTIONS } from '@jd/iram-dom-pointer-shared/detail';
 import SharedStateService from './shared-state-service';
 import {
   normalizeDetailParameters,
@@ -25,7 +25,7 @@ enum MCPToolName {
 }
 
 enum MCPServerName {
-  MCP_POINTER = 'dom-pointer-mcp',
+  MCP_POINTER = 'dom-pointer',
 }
 
 export default class MCPService {
@@ -131,8 +131,8 @@ export default class MCPService {
         },
         {
           name: MCPToolName.CHECK_UPDATE,
-          description: 'Checks npm for a newer @dom-pointer-mcp/server; with action "apply" installs it globally, "check" (default) only compares. Report currentVersion, latestVersion, updateAvailable, launchHint, applied, and message. Do not modify project source files. '
-            + 'When an update was applied (or for npx launches, to pick up @latest), the running MCP server must be replaced: tell the user to first kill ALL existing dom-pointer MCP processes (e.g. `pkill -f dom-pointer-mcp`), then restart the agent session so a fresh server starts on the new version. Extension updates are handled in the Chrome extension popup, not here.',
+          description: 'Checks npm for a newer @dom-pointer/server; with action "apply" installs it globally, "check" (default) only compares. Report currentVersion, latestVersion, updateAvailable, launchHint, applied, and message. Do not modify project source files. '
+            + 'When an update was applied (or for npx launches, to pick up @latest), the running MCP server must be replaced: tell the user to first kill ALL existing dom-pointer MCP processes (e.g. `pkill -f dom-pointer`), then restart the agent session so a fresh server starts on the new version. Extension updates are handled in the Chrome extension popup, not here.',
           inputSchema: {
             type: 'object',
             properties: {

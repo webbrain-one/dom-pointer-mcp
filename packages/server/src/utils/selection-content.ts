@@ -1,5 +1,5 @@
 import fs from 'fs/promises';
-import { SavedSelectionScreenshot, SavedReferenceImage } from '@dom-pointer-mcp/shared/types';
+import { SavedSelectionScreenshot, SavedReferenceImage } from '@jd/iram-dom-pointer-shared/types';
 import logger from '../logger';
 
 type SelectionContent =

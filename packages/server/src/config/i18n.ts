@@ -76,14 +76,14 @@ const texts = {
     en: 'npx — always fetch latest from registry',
   },
   launchModeGlobal: {
-    zh: 'global — 使用本地已安装的 dom-pointer-mcp 命令（离线可用，版本锁定）',
-    en: 'global — use installed dom-pointer-mcp binary (offline, version-locked)',
+    zh: 'global — 使用本地已安装的 dom-pointer 命令（离线可用，版本锁定）',
+    en: 'global — use installed dom-pointer binary (offline, version-locked)',
   },
   noTTY: {
     zh: '交互模式需要 TTY。请显式传入工具名和 --scope 参数'
-      + '（例如 `dom-pointer-mcp config claude --scope user`）。',
+      + '（例如 `dom-pointer config claude --scope user`）。',
     en: 'Interactive mode requires a TTY. Pass a tool name and --scope explicitly '
-      + '(e.g. `dom-pointer-mcp config claude --scope user`).',
+      + '(e.g. `dom-pointer config claude --scope user`).',
   },
   genericAgentName: {
     zh: '其他 Agent',

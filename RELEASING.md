@@ -6,8 +6,8 @@
 
 | 包 | 发布目标 |
 |----|----------|
-| `@dom-pointer-mcp/server` | npm |
-| `@dom-pointer-mcp/chrome-extension` | GitHub Release (zip 附件) |
+| `@dom-pointer/server` | npm |
+| `@jd/iram-dom-pointer-extension` | GitHub Release (zip 附件) |
 
 ## 完整发布步骤
 
@@ -23,7 +23,7 @@ git checkout -b <type>/<description> origin/main
 
 ```markdown
 ---
-"@dom-pointer-mcp/chrome-extension": patch
+"@jd/iram-dom-pointer-extension": patch
 ---
 
 修复描述

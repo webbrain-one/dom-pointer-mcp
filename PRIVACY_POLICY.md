@@ -59,8 +59,8 @@ If we make changes to this privacy policy, we will update the "Last Updated" dat
 
 ## Contact
 
-If you have questions about this privacy policy, please open an issue at: https://github.com/ymxfl/dom-pointer-mcp/issues
+If you have questions about this privacy policy, please open an issue at: http://coding.jd.com/lizhenhua.81/dom-pointer/issues
 
 ## Open Source
 
-DOM Pointer MCP is open source under the MIT License. You can review the full source code at: https://github.com/ymxfl/dom-pointer-mcp
+DOM Pointer MCP is open source under the MIT License. You can review the full source code at: http://coding.jd.com/lizhenhua.81/dom-pointer

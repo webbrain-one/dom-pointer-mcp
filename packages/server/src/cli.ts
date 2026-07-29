@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { Command, InvalidArgumentError } from 'commander';
-import { LogLevel } from '@dom-pointer-mcp/shared/logger';
+import { LogLevel } from '@jd/iram-dom-pointer-shared/logger';
 import start from './start';
 import configCommand from './config';
 import updateCommand from './update';
@@ -53,7 +53,7 @@ program.on('option:silent', () => {
 });
 
 program
-  .name('dom-pointer-mcp')
+  .name('dom-pointer')
   .description('👆 DOM Pointer MCP Server')
   .version(serverVersion);
 

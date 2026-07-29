@@ -1,4 +1,4 @@
-import type { ComponentInfo } from '@dom-pointer-mcp/shared/types';
+import type { ComponentInfo } from '@jd/iram-dom-pointer-shared/types';
 import logger from '../utils/logger';
 import type { ComponentExtractor } from './types';
 import { vueExtractor } from './vue';
