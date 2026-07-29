@@ -63,7 +63,7 @@ async function getCookieOrThrow(allowLogin) {
   let ch = auth.getCookieHeader(JOYSPACE_DOMAIN) || auth.getCookieHeader('xingyun.jd.com');
   if (ch) return ch;
   if (!allowLogin) {
-    const e = new Error('未登录 JoySpace。请运行 `iramcli joyspace login`，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: 'JoySpace', loginUrl: JOYSPACE_LOGIN_URL, loginCmd: 'iramcli joyspace login' }));
     e.errorType = 'auth';
     throw e;
   }
@@ -74,7 +74,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    const e = new Error('JoySpace 登录态失效。请运行 `iramcli joyspace login`，或加 --auto-login。');
+    const e = new Error(auth.authErrorMessage({ platform: 'JoySpace', loginUrl: JOYSPACE_LOGIN_URL, loginCmd: 'iramcli joyspace login', expired: true }));
     e.errorType = 'auth';
     throw e;
   }

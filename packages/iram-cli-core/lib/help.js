@@ -77,13 +77,13 @@ function renderTopHelp({ domains, loadMeta }) {
 
   out.push(
     '',
-    '每个域均支持 login / auth-status（jes 另有 tpaas-login / tpaas-status），首次使用先 login',
+    '每个域均支持 login / auth-status（db 用 login / status；jes 另有 tpaas-login / tpaas-status），首次使用先 login',
     '完整命令见：iramcli <domain>（不带 action 时打印该域帮助）',
     '版本信息：iramcli version',
     '',
     '示例：',
     '  iramcli db query --ds urge_cloud_flow_new --sql "SELECT 1"',
-    '  iramcli auth status',
+    '  iramcli db status',
     '  iramcli xingyun apps',
     '  iramcli joyspace search "关键词"',
     '  iramcli ducc list --namespace ccs-mob-erp --configuration pre.business --ducc-profile DUCC_DEFAULT_PROFILE',

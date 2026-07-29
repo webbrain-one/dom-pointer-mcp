@@ -130,7 +130,7 @@ async function getCookieOrThrow(allowLogin) {
   const ch = loadStoredCookie();
   if (ch) return ch;
   if (!allowLogin) {
-    throw authErr('未登录 Logbook。请运行 `iramcli logbook login`，或加 --auto-login 自动登录。');
+    throw authErr(auth.authErrorMessage({ platform: 'Logbook', loginUrl: LOGIN_URL, loginCmd: 'iramcli logbook login' }));
   }
   process.stderr.write('未检测到 Logbook 登录态，正在打开浏览器登录（登录后自动继续，超时 180s）…\n');
   const { cookieHeader, pageValue } = await auth.login({
@@ -147,7 +147,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    throw authErr('Logbook 登录态失效。请运行 `iramcli logbook login`，或加 --auto-login。');
+    throw authErr(auth.authErrorMessage({ platform: 'Logbook', loginUrl: LOGIN_URL, loginCmd: 'iramcli logbook login', expired: true }));
   }
   process.stderr.write('Logbook 登录态失效，正在打开浏览器重新登录…\n');
   const { cookieHeader, pageValue } = await auth.login({

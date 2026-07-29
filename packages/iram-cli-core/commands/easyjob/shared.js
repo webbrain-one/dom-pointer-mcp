@@ -83,7 +83,7 @@ async function getCookieOrThrow(allowLogin) {
   const ch = auth.getCookieHeader(EASYJOB_DOMAIN);
   if (ch) return ch;
   if (!allowLogin) {
-    throw Object.assign(new Error('未登录 EasyJob（schedule.jd.com）。请运行 `iramcli easyjob login`，或加 --auto-login 自动登录。'), { errorType: 'auth' });
+    throw Object.assign(new Error(auth.authErrorMessage({ platform: 'EasyJob（schedule.jd.com）', loginUrl: EASYJOB_LOGIN_URL, loginCmd: 'iramcli easyjob login' })), { errorType: 'auth' });
   }
   process.stderr.write('未检测到 EasyJob 登录态，正在打开浏览器登录（登录后自动继续，超时 120s）…\n');
   const { cookieHeader } = await auth.login({
@@ -97,7 +97,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    throw Object.assign(new Error('EasyJob 登录态失效。请运行 `iramcli easyjob login`，或加 --auto-login 自动登录。'), { errorType: 'auth' });
+    throw Object.assign(new Error(auth.authErrorMessage({ platform: 'EasyJob（schedule.jd.com）', loginUrl: EASYJOB_LOGIN_URL, loginCmd: 'iramcli easyjob login', expired: true })), { errorType: 'auth' });
   }
   process.stderr.write('EasyJob 登录态失效，正在打开浏览器重新登录…\n');
   const { cookieHeader } = await auth.login({

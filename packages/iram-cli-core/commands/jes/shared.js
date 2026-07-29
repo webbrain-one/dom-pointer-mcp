@@ -164,7 +164,7 @@ async function getCookieOrThrow(allowLogin) {
   const ch = reusableCookie();
   if (ch) return ch;
   if (!allowLogin) {
-    throw errAuth('未登录 JES（taishan.jd.com）。请运行 `iramcli jes login`，或加 --auto-login 自动登录。');
+    throw errAuth(auth.authErrorMessage({ platform: 'JES（taishan.jd.com）', loginUrl: JES_LOGIN_URL, loginCmd: 'iramcli jes login' }));
   }
   process.stderr.write('未检测到 JES 登录态，正在打开浏览器登录（登录后自动继续，超时 120s）…\n');
   return doLogin();
@@ -172,7 +172,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    throw errAuth('JES 登录态失效。请运行 `iramcli jes login`，或加 --auto-login 自动登录。');
+    throw errAuth(auth.authErrorMessage({ platform: 'JES（taishan.jd.com）', loginUrl: JES_LOGIN_URL, loginCmd: 'iramcli jes login', expired: true }));
   }
   process.stderr.write('JES 登录态失效，正在打开浏览器重新登录…\n');
   return doLogin();
@@ -347,7 +347,7 @@ async function tpaasGetCookieOrThrow(allowLogin) {
   const ch = auth.getCookieHeader(TPAAS_DOMAIN);
   if (ch) return ch;
   if (!allowLogin) {
-    throw errAuth('未登录 tpaas（es.tpaas.jd.com）。请运行 `iramcli jes tpaas-login`，或加 --auto-login 自动登录。');
+    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes tpaas-login' }));
   }
   process.stderr.write('未检测到 tpaas 登录态，正在打开浏览器登录（登录后自动继续，超时 120s）…\n');
   return tpaasDoLogin();
@@ -355,7 +355,7 @@ async function tpaasGetCookieOrThrow(allowLogin) {
 
 async function tpaasReloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    throw errAuth('tpaas 登录态失效。请运行 `iramcli jes tpaas-login`，或加 --auto-login 自动登录。');
+    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes tpaas-login', expired: true }));
   }
   process.stderr.write('tpaas 登录态失效，正在打开浏览器重新登录…\n');
   return tpaasDoLogin();

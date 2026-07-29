@@ -40,7 +40,7 @@ async function getCookieOrThrow(allowLogin) {
   const ch = auth.getCookieHeader(PMP_DOMAIN);
   if (ch) return ch;
   if (!allowLogin) {
-    const e = new Error('未登录行云。请运行 `iramcli pmp login`，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: '行云', loginUrl: PMP_LOGIN_URL, loginCmd: 'iramcli pmp login' }));
     e.errorType = 'auth';
     throw e;
   }
@@ -56,7 +56,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    const e = new Error('行云登录态失效。请运行 `iramcli pmp login`，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: '行云', loginUrl: PMP_LOGIN_URL, loginCmd: 'iramcli pmp login', expired: true }));
     e.errorType = 'auth';
     throw e;
   }

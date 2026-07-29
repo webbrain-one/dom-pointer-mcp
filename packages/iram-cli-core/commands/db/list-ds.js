@@ -20,7 +20,7 @@ async function run(argv) {
     list = await S.fetchDataSources(cookieHeader, parsed.query || '');
   } catch (e) {
     if (e instanceof S.http.AuthError) {
-      e.message = '登录态失效，请运行 `iramcli auth login`。';
+      e.message = S.auth.authErrorMessage({ platform: 'MyDB', loginUrl: S.MYDB_LOGIN_URL, loginCmd: 'iramcli db login', expired: true });
       e.errorType = 'auth';
     }
     return S.failFromErr(asJson, e);

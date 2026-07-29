@@ -28,16 +28,14 @@ npm install -g @jd/iramcli@latest --registry=http://registry.m.jd.com
 
 ## 命令
 
-### auth —— 登录态管理
+### db —— MyDB SQL 查询
 
 ```bash
-iramcli auth login    # 打开浏览器（默认 Chrome）登录 MyDB，自动抓取 cookie 缓存到 ~/.iramcli/cookies.json
-iramcli auth status   # 查看当前登录态
+iramcli db login    # 打开浏览器（默认 Chrome）登录 MyDB，自动抓取 cookie 缓存到 ~/.iramcli/cookies.json
+iramcli db status   # 查看当前登录态
 ```
 
 首次或 cookie 失效时会拉起一个**独立临时 profile** 的 Chrome 窗口，你登录一次即可（`rememberMe` 长期有效，之后很久不用重登）。不打扰你日常的 Chrome。
-
-### db —— MyDB SQL 查询
 
 ```bash
 # 按数据源名查询（自动解析 dbId）
@@ -133,7 +131,7 @@ iramcli xingyun scale <app> --group <g> --count 2 --confirm
 |---|---|
 | 0 | 成功 |
 | 2 | 参数错误（缺 SQL/数据源、`--ds` 多命中） |
-| 3 | 认证失效，需运行 `iramcli auth login` |
+| 3 | 认证失效，需运行 `iramcli db login` |
 | 4 | SQL 执行错误（平台返回 errMsg） |
 | 5 | 网络/平台不可达 |
 

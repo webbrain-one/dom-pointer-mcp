@@ -74,6 +74,29 @@ async function login({ domain, loginUrl, requiredCookie, timeoutMs, allCookies, 
   return { cookieHeader, pageValue };
 }
 
+/**
+ * 生成统一的“未登录 / 登录态失效”提示文案。
+ * 优先引导用户在装了 dom-pointer 扩展的浏览器打开对应网站登录——扩展会自动把 cookie 同步过来，
+ * 无需另起独立 Chrome。并打印出可直接复制的 URL；其次才是 iramcli 内置登录 / --auto-login。
+ * @param {object} o
+ * @param {string} o.platform 平台名（如 MyDB、行云）
+ * @param {string} o.loginUrl 用户应在浏览器打开的登录/网站 URL
+ * @param {string} o.loginCmd iramcli 内置登录命令（如 `iramcli db login`）
+ * @param {boolean} [o.expired] true=登录态失效，false=从未登录
+ * @returns {string}
+ */
+function authErrorMessage({ platform, loginUrl, loginCmd, expired }) {
+  const head = expired ? `${platform} 登录态已失效。` : `未登录 ${platform}。`;
+  const lines = [
+    head + '请任选一种方式登录：',
+    '  1) 在已安装 dom-pointer 扩展的浏览器打开并登录，扩展会自动同步 cookie（推荐）：',
+    `     ${loginUrl}`,
+    `  2) 运行 \`${loginCmd}\` 让 iramcli 弹出独立浏览器登录；`,
+    '  3) 命令加 --auto-login，缺失/失效时自动弹浏览器登录。',
+  ];
+  return lines.join('\n');
+}
+
 module.exports = {
   loadCookieStore,
   saveCookieStore,
@@ -81,4 +104,5 @@ module.exports = {
   setCookie,
   getStatus,
   login,
+  authErrorMessage,
 };

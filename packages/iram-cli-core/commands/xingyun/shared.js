@@ -46,7 +46,7 @@ async function getCookieOrThrow(allowLogin) {
   const ch = auth.getCookieHeader(XINGYUN_DOMAIN);
   if (ch) return ch;
   if (!allowLogin) {
-    const e = new Error('未登录行云。请运行 `iramcli xingyun login`，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: '行云', loginUrl: XINGYUN_LOGIN_URL, loginCmd: 'iramcli xingyun login' }));
     e.errorType = 'auth';
     throw e;
   }
@@ -62,7 +62,7 @@ async function getCookieOrThrow(allowLogin) {
 
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    const e = new Error('行云登录态失效。请运行 `iramcli xingyun login`，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: '行云', loginUrl: XINGYUN_LOGIN_URL, loginCmd: 'iramcli xingyun login', expired: true }));
     e.errorType = 'auth';
     throw e;
   }

@@ -92,7 +92,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - `packages/iram-cli-core`（`@jd/iram-cli-core`，private）：iramcli 核心实现，纯 CommonJS + 零依赖。
 - `packages/cli`（`@jd/iramcli`）：分发包，`bundle.sh` 把 iram-cli-core + dom-pointer server/extension 打进 `vendor/`，暴露 `iramcli` 与 `dom-pointer` 两个 bin，发到内网 registry。
 
-已有功能域：`db`（MyDB SQL）、`auth`（MyDB 登录）、`xingyun`（行云部署）、`joyspace`（JoySpace 云文档）、`ducc`（DUCC 配置中心只读查询）、`jes`（泰山 tpaas ES 查询）、`pmp`（行云 PMP 项目/工时）、`logbook`（DongMonitor 日志查询）、`browser`（浏览器自动化）、`easyjob`（泰山定时任务只读查询）。
+已有功能域：`db`（MyDB SQL + 登录）、`xingyun`（行云部署）、`joyspace`（JoySpace 云文档）、`ducc`（DUCC 配置中心只读查询）、`jes`（泰山 tpaas ES 查询）、`pmp`（行云 PMP 项目/工时）、`logbook`（DongMonitor 日志查询）、`browser`（浏览器自动化）、`easyjob`（泰山定时任务只读查询）。
 
 ## 一、开发 / 验证命令
 
@@ -128,7 +128,7 @@ commands/
 
 - **bin 解析**：`require('../commands/<domain>')` → `<domain>/index.js`（Node 自动解析目录）。
 - **lib 引用深度**：目录域深一层，一律用 `../../lib/xxx`。
-- **统一目录布局**：所有域（含单命令的 jes、双命令的 db/auth）都用 `commands/<domain>/`，不用单文件 `<domain>.js`。理由：布局一致、便于后续加命令时无需重构、shared 层强制分离认证/API/输出与命令逻辑。
+- **统一目录布局**：所有域（含单命令的 jes、双命令的 db）都用 `commands/<domain>/`，不用单文件 `<domain>.js`。理由：布局一致、便于后续加命令时无需重构、shared 层强制分离认证/API/输出与命令逻辑。
 - **帮助渲染统一走 `lib/help.js`**：各域帮助用声明式 `spec`（title/commands/notes/common/examples）交给 `renderDomainHelp`；顶层 help 读各域 `meta.desc` / `meta.core` 拼一览表。新域必须导出 `meta`，否则顶层 help 该行为空。
 
 **新增一个域**：
@@ -148,7 +148,7 @@ iramcli **抓 cookie 存本地 → Node fetch 带 Cookie 头**：
   ```
   pmp 干脆把 cookie 存在 `xingyun.jd.com` 键下与行云共用一次登录。新域先试复用已有 SSO cookie，通了就零登录成本。
 - **独立登录态的例外**：不是所有域都能复用 `.jd.com` SSO，遇到以下要各登各的：
-  - MyDB（db/auth）：用自己的 `rememberMe`，与 `.jd.com` SSO 互不通用。
+  - MyDB（db）：用自己的 `rememberMe`，与 `.jd.com` SSO 互不通用。
   - easyjob（schedule.jd.com）：独立会话 cookie `schedule-session-id`（同一京东 SSO 账号但独立会话）。
   - logbook（dongmonitor.jd.com）：走 `origin-gateway-new` OIDC，与行云 cookie 不通用，独立登录。
   - jes template-*（es.tpaas.jd.com）：走 jdcloud UAS，独立登录态。
@@ -203,4 +203,4 @@ iramcli **抓 cookie 存本地 → Node fetch 带 Cookie 头**：
 - `logbook/`：DongMonitor 日志查询；`dongmonitor.jd.com/api` + `x-proxy-opts` 头让前端网关转发内网服务；OIDC 换态（`establishGatewaySession`）拿 `ssa.origin-gateway` 会话；`pin` 头需 erp（登录时 `evalOnCapture` 读页面 Vuex 存起来）。
 - `browser/`：浏览器自动化；经 `lib/browser-bridge.js` 与 dom-pointer 扩展通信（navigate/click/screenshot/evaluate/network 抓包等），扩展是 MV3 service worker 会被回收，桥接层对"扩展未连上"类错误做指数退避重试。
 - `easyjob/`：泰山定时任务只读查询，`schedule.jd.com` 独立会话（`schedule-session-id`）；部分接口带本地签发的 `Auth-Fp` JWT（HS256，密钥=principal.fp）。
-- `db/`（query / list-ds）、`auth/`（login / status）：少命令域范例，MyDB rememberMe 认证（与 .jd.com SSO 互不通用）。
+- `db/`（login / status / query / list-ds）：少命令域范例，MyDB rememberMe 认证（与 .jd.com SSO 互不通用），login/status 直接并在本域内（不再有独立 auth 域）。

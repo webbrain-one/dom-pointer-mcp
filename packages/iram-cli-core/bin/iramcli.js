@@ -6,7 +6,6 @@ const { renderTopHelp } = require('../lib/help');
 
 const DOMAINS = {
   db: () => require('../commands/db'),
-  auth: () => require('../commands/auth'),
   xingyun: () => require('../commands/xingyun'),
   joyspace: () => require('../commands/joyspace'),
   ducc: () => require('../commands/ducc'),
@@ -19,7 +18,7 @@ const DOMAINS = {
 
 // 顶层功能域展示顺序（与 DOMAINS 键一致）
 const DOMAIN_ORDER = [
-  'db', 'auth', 'xingyun', 'joyspace', 'ducc',
+  'db', 'xingyun', 'joyspace', 'ducc',
   'jes', 'pmp', 'logbook', 'browser', 'easyjob',
 ];
 

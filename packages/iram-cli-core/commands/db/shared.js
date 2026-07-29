@@ -3,7 +3,7 @@
 // ===== MyDB SQL 查询共享层 =====
 //
 // 认证：MyDB 用自己的 rememberMe cookie（与 .jd.com SSO 互不通用），各登各的。
-// 登录由 auth 域负责（iramcli auth login），本域读取同一份 mydb 缓存 cookie。
+// 登录见 login.js（iramcli db login），本域读取同一份 mydb 缓存 cookie。
 
 const fs = require('fs');
 const { parseArgs } = require('../../lib/args');
@@ -108,7 +108,7 @@ async function getCookieOrThrow(allowLogin) {
   let cookieHeader = auth.getCookieHeader(MYDB_DOMAIN);
   if (cookieHeader) return cookieHeader;
   if (!allowLogin) {
-    const e = new Error('未登录 MyDB。请运行 `iramcli auth login` 完成登录，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: 'MyDB', loginUrl: MYDB_LOGIN_URL, loginCmd: 'iramcli db login' }));
     e.errorType = 'auth';
     throw e;
   }
@@ -124,7 +124,7 @@ async function getCookieOrThrow(allowLogin) {
 // 遇 403 时的重新登录（仅 auto-login）
 async function reloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    const e = new Error('登录态已失效。请运行 `iramcli auth login` 重新登录，或加 --auto-login 自动登录。');
+    const e = new Error(auth.authErrorMessage({ platform: 'MyDB', loginUrl: MYDB_LOGIN_URL, loginCmd: 'iramcli db login', expired: true }));
     e.errorType = 'auth';
     throw e;
   }

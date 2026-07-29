@@ -1,14 +1,15 @@
 'use strict';
 
-// iramcli auth —— MyDB 登录态管理（login / status）
+// MyDB 登录态管理（login / status）。
+// MyDB 用自己的 rememberMe cookie，与 .jd.com SSO 互不通用，各登各的。
 
 const S = require('./shared');
-const { renderDomainHelp } = require('../../lib/help');
+const config = require('../../lib/config');
 
 async function cmdLogin(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
-  const cfg = S.config.loadConfig();
+  const cfg = config.loadConfig();
   if (!cfg.browserPath) {
     const msg = '未探测到浏览器。请在 ~/.iramcli/config.json 配置 browserPath（Chromium 系浏览器可执行文件路径）。';
     if (asJson) process.stdout.write(JSON.stringify({ ok: false, errorType: 'args', message: msg }) + '\n');
@@ -35,48 +36,17 @@ async function cmdLogin(argv) {
 async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
-  S.config.loadConfig();
   const st = S.auth.getStatus(S.MYDB_DOMAIN);
   if (asJson) {
     process.stdout.write(JSON.stringify({ ok: true, ...st }) + '\n');
     return 0;
   }
   if (!st.hasCookie) {
-    process.stdout.write(`MyDB（${S.MYDB_DOMAIN}）：未登录。运行 iramcli auth login 登录。\n`);
+    process.stdout.write(`MyDB（${S.MYDB_DOMAIN}）：未登录。运行 iramcli db login 登录。\n`);
   } else {
     process.stdout.write(`MyDB（${S.MYDB_DOMAIN}）：已缓存 cookie，抓取于 ${st.capturedAtText}\n`);
   }
   return 0;
 }
 
-async function run(argv) {
-  const action = argv[0];
-  const rest = argv.slice(1);
-  switch (action) {
-    case 'login':
-      return cmdLogin(rest);
-    case 'status':
-      return cmdStatus(rest);
-    default:
-      process.stderr.write(
-        renderDomainHelp({
-          title: 'iramcli auth —— MyDB 登录态管理',
-          commands: [
-            { usage: 'login', desc: '打开浏览器登录 MyDB 并抓取 cookie' },
-            { usage: 'status', desc: '查看当前登录态' },
-          ],
-          notes: ['MyDB 用自己的 rememberMe 认证，与 .jd.com SSO 互不通用，各登各的'],
-          common: '--json 结构化输出',
-        })
-      );
-      return action ? 2 : 0;
-  }
-}
-
-const meta = {
-  desc: 'MyDB 登录态管理',
-  core: ['login', 'status'],
-  actions: ['login', 'status'],
-};
-
-module.exports = { run, meta };
+module.exports = { cmdLogin, cmdStatus };
