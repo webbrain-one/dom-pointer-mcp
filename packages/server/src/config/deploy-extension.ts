@@ -6,16 +6,20 @@ import os from 'os';
 export const EXTENSION_TARGET_DIR = path.join(os.homedir(), '.iramcli', 'extension');
 
 /**
- * 定位随 server 包一起分发的扩展 dist 目录。
- * 运行时入口是打包后的 dist/cli.cjs，扩展位于包根的 extension/（dist 的同级）。
- * 用入口脚本路径（process.argv[1]）推导，避免依赖 import.meta（jest CJS 编译不支持）。
+ * 定位随包一起分发的扩展 dist 目录。
+ * 打包后运行时是 CJS（dist/cli.cjs），__dirname 指向 dist/，扩展位于其同级 ../extension。
+ * 优先用 __dirname 推导（对独立 server 包与自包含 @jd/iramcli 单包都成立：
+ * 后者 dom-pointer 命令经 bin 薄壳 require vendor/dom-pointer/dist/cli.cjs，
+ * __dirname=vendor/dom-pointer/dist，../extension=vendor/dom-pointer/extension）；
+ * 再回退到入口脚本（process.argv[1]）推导，避免依赖 import.meta（jest CJS 编译不支持）。
  * @author zgx
  */
 export function resolveBundledExtensionDir(): string | null {
   const entry = process.argv[1] || process.cwd();
   const entryDir = path.dirname(entry);
   const candidates = [
-    path.resolve(entryDir, '../extension'), // dist/cli.cjs → 包根/extension
+    path.resolve(__dirname, '../extension'), // dist/cli.cjs → 同级 ../extension（含 iramcli 单包 vendor 布局）
+    path.resolve(entryDir, '../extension'), // 入口即 cli.cjs 时：包根/extension
     path.resolve(entryDir, '../../extension'),
     path.resolve(process.cwd(), 'extension'),
   ];

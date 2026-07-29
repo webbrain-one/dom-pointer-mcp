@@ -69,11 +69,23 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 本项目内网使用，只发布**一个自包含单包** `@jd/iramcli`（`packages/cli`）到内网 registry `http://registry.m.jd.com`。该包通过 `scripts/bundle.sh` 把三样东西打平进 `vendor/`：iramcli 核心（`packages/iram-cli-core`）+ dom-pointer MCP server（`packages/server/dist`）+ Chrome 扩展（`packages/server/extension`），装完后 `iramcli` 与 `dom-pointer` 两个命令齐备。其余包（`@jd/iram-dom-pointer-server`/`-extension`/`-shared`、`@jd/iram-cli-core`）都是 `private`，不单独发布。
 
+### 版本号升级规则（语义化，唯一真源是 `packages/cli/package.json` 的 `version`）
+
+判断本次 bump 幅度（`MAJOR.MINOR.PATCH`）：
+
+- **PATCH**（x.y.**Z**）：不改变行为的修复与小改动——bug 修复、文案/提示措辞调整、文档/SKILL.md 补充、注释、内部重构。用户已有用法不受影响。
+- **MINOR**（x.**Y**.0）：向后兼容的功能增强——**新增命令/子命令/域/选项**、新增可选能力、输出里新增字段、对既有能力的明显改进（改动后老用法仍可用）。PATCH 归零。
+- **MAJOR**（**X**.0.0）：破坏性变更——**删除/重命名命令、域、选项**，改变默认行为，改变 `--json` 已有字段含义/结构，退出码语义变化。凡「用户脚本或 skill 编排可能因此失效」都算 MAJOR。MINOR、PATCH 归零。
+- 拿不准就往高一档报（宁可 MINOR 不 PATCH、宁可 MAJOR 不 MINOR），并在发布提交里说明理由。
+- 参考：删 auth 域并入 db（命令名变了）本应 MAJOR，但 0.x 阶段（`0.y.z`，尚未 1.0）按惯例可放宽为 MINOR——**1.0 之前 MINOR 允许含破坏性变更，1.0 之后严格遵守上面规则**。
+
 **用户说"发布"时**，全自动执行、无需逐步确认，遇失败自行排查修复：
-1. 手动 bump `packages/cli/package.json` 的 `version`（patch/minor/major，视改动而定）。如涉及 iramcli 核心改动，同步更新 `packages/iram-cli-core/build-info.json` 的 version/commit/buildTime。
+1. 按上面规则 bump `packages/cli/package.json` 的 `version`。**如涉及 iramcli 核心改动**（`packages/iram-cli-core/**`），同步更新 `packages/iram-cli-core/build-info.json` 的 `version`（与 cli 一致）、`buildTime`（`date "+%Y-%m-%d %H:%M:%S %z"`）、`commit`（本次发布提交的短哈希）。
 2. 全量构建：仓库根 `pnpm build`（依次构建 shared → extension → server，产出 server/dist 与 server/extension，供 bundle 打平）。
 3. 在 `packages/cli` 下 `npm publish --registry http://registry.m.jd.com`。`prepack` 钩子会自动跑 `bundle.sh` 重新生成 `vendor/`，因此 publish 前务必先完成第 2 步的 `pnpm build`，否则 bundle 会打进旧 dist。
-4. 提交版本变更并推送（commit message 用中文，说明本次发布内容）。
+4. 提交版本变更并推送（commit message 用中文，说明本次发布内容与版本号变化）。
+
+**build-info.commit 回填顺序**（避免鸡生蛋）：build-info 需要填入「本次发布提交」的哈希，但哈希提交后才有——做法是先带占位（如 `PENDING`）连同其余改动一起 `git commit` 拿到短哈希，再把哈希写回 build-info 后 `git commit --amend --no-edit`，使 build-info 里记录的正是它所在的那个提交。
 
 **发版前检查 README**：对照本次改动确认 `README.md`（根，dom-pointer 说明）与 `packages/iram-cli-core/README.md`（iramcli 说明）是否需同步（新功能、配置项、使用方式）。
 
