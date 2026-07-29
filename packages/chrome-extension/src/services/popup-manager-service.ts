@@ -22,6 +22,8 @@ export default class PopupManagerService {
 
   private browserAutomationInput: HTMLInputElement;
 
+  private automationDot: HTMLButtonElement;
+
   // Remembers the loaded cookieSync state so popup save preserves cookiePath
   // (edited on the dedicated config page, not here) and can detect OFF→ON.
   private loadedCookieSync = { enabled: false, cookiePath: '' };
@@ -73,6 +75,7 @@ export default class PopupManagerService {
     this.showHistoryDrawerInput = document.getElementById('showHistoryDrawer') as HTMLInputElement;
     this.cookieSyncInput = document.getElementById('cookieSync') as HTMLInputElement;
     this.browserAutomationInput = document.getElementById('browserAutomation') as HTMLInputElement;
+    this.automationDot = document.getElementById('automationDot') as HTMLButtonElement;
     this.portInput = document.getElementById('port') as HTMLInputElement;
     this.triggerKeySelect = document.getElementById('triggerKey') as HTMLSelectElement;
     this.localeSelect = document.getElementById('locale') as HTMLSelectElement;
@@ -145,6 +148,8 @@ export default class PopupManagerService {
     this.saveBtn.addEventListener('click', () => this.saveConfig());
     this.resetBtn.addEventListener('click', () => this.resetToDefaults());
     this.recheckBtn.addEventListener('click', () => this.checkServer());
+    this.automationDot.addEventListener('click', () => this.reconnectAutomation());
+    this.browserAutomationInput.addEventListener('change', () => this.refreshAutomationDot());
     this.checkUpdateBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       this.toggleUpdateMenu();
@@ -185,6 +190,7 @@ export default class PopupManagerService {
       this.localeSelect.value = config.locale;
       this.checkServer();
       this.checkConflict(config.trigger.modifierKey);
+      this.refreshAutomationDot();
     } catch (error) {
       this.showStatus(t('popup.loadError'), 'error');
       logger.error('Error loading config:', error);
@@ -314,6 +320,35 @@ export default class PopupManagerService {
         ? t('popup.serverReachable', { port })
         : t('popup.serverUnreachable', { port }),
     );
+  }
+
+  private refreshAutomationDot(): void {
+    if (!this.browserAutomationInput.checked) {
+      this.automationDot.hidden = true;
+      return;
+    }
+    this.automationDot.hidden = false;
+    chrome.runtime.sendMessage({ type: 'GET_AUTOMATION_STATUS' }, (resp) => {
+      const connected = !chrome.runtime.lastError && resp && resp.connected;
+      this.setAutomationDot(!!connected);
+    });
+  }
+
+  private setAutomationDot(connected: boolean): void {
+    this.automationDot.classList.toggle('connected', connected);
+    this.automationDot.title = connected
+      ? t('popup.automationConnected')
+      : t('popup.automationDisconnected');
+  }
+
+  private reconnectAutomation(): void {
+    if (this.automationDot.classList.contains('connected')) return;
+    this.setAutomationDot(false);
+    this.automationDot.title = t('popup.serverChecking');
+    chrome.runtime.sendMessage({ type: 'RECONNECT_AUTOMATION' }, (resp) => {
+      const connected = !chrome.runtime.lastError && resp && resp.connected;
+      this.setAutomationDot(!!connected);
+    });
   }
 
   private setStatus(state: ReachabilityState, text: string): void {

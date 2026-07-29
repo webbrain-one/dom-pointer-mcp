@@ -14,6 +14,8 @@ const zh = {
   'popup.serverChecking': '正在检查服务...',
   'popup.serverReachable': '端口 {port} 可达',
   'popup.serverUnreachable': '无法连接端口 {port}',
+  'popup.automationConnected': '自动化已连接',
+  'popup.automationDisconnected': '自动化未连接，点击重连',
   'popup.savedSuccess': '设置已保存',
   'popup.resetSuccess': '已恢复默认设置',
   'popup.portError': '端口必须在 1-65535 之间',

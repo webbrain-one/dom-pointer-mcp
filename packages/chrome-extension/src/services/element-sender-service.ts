@@ -61,7 +61,7 @@ export class ElementSenderService {
   // activity. A sub-30s ping keeps the SW — and thus the WS — alive so the
   // server can push BROWSER_CMD at any time. The chrome.alarms in background
   // is only a backstop for hard evictions (e.g. system sleep).
-  private readonly HEARTBEAT_INTERVAL = 20000;
+  private readonly HEARTBEAT_INTERVAL = 10000;
 
   public onBrowserCommand(cb: (cmd: any) => void): void {
     this.browserCmdHandler = cb;
@@ -417,6 +417,11 @@ export class ElementSenderService {
 
     this.ws.addEventListener('open', () => {
       logger.info('✅ WebSocket connected');
+      this.ws?.send(JSON.stringify({
+        type: PointerMessageType.EXTENSION_HELLO,
+        data: {},
+        timestamp: Date.now(),
+      }));
     });
 
     this.ws.addEventListener('close', () => {
@@ -465,5 +470,9 @@ export class ElementSenderService {
 
   private get isConnected(): boolean {
     return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  public get connected(): boolean {
+    return this.isConnected;
   }
 }

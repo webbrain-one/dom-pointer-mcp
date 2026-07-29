@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws';
-import { PointerMessage } from '@jd/iram-dom-pointer-shared/types';
+import { PointerMessage, PointerMessageType } from '@jd/iram-dom-pointer-shared/types';
 import { config } from '../config';
 import logger from '../logger';
 import { sleep } from '../utils';
@@ -7,6 +7,7 @@ import parsePort from '../utils/port';
 
 // WebSocket constants
 const WEBSOCKET_RETRY_INTERVAL = 5000; // 5 seconds
+const EXTENSION_KEEPALIVE_INTERVAL = 10000;
 
 type MessageResponder = (type: string, data: any) => void;
 type MessageHandler = (
@@ -40,6 +41,10 @@ export default class WebSocketService {
 
   private extensionSocket: any = null;
 
+  private extensionSockets: Set<any> = new Set();
+
+  private keepAliveTimer: NodeJS.Timeout | null = null;
+
   constructor(port: string | number = config.websocket.port) {
     this.port = parsePort(port);
   }
@@ -54,13 +59,52 @@ export default class WebSocketService {
 
   public markExtensionSocket(ws: any): void {
     this.extensionSocket = ws;
+    this.extensionSockets.add(ws);
+    this.startExtensionKeepAlive();
   }
 
   public clearExtensionSocket(ws: any): void {
-    if (this.extensionSocket === ws) this.extensionSocket = null;
+    this.extensionSockets.delete(ws);
+    if (this.extensionSocket === ws) {
+      this.extensionSocket = this.pickLiveExtensionSocket();
+    }
+    if (!this.extensionSocket) this.stopExtensionKeepAlive();
+  }
+
+  private pickLiveExtensionSocket(): any {
+    return Array.from(this.extensionSockets).find((ws) => ws && ws.readyState === 1) || null;
+  }
+
+  private startExtensionKeepAlive(): void {
+    if (this.keepAliveTimer) return;
+    this.keepAliveTimer = setInterval(() => {
+      if (!this.extensionSocket || this.extensionSocket.readyState !== 1) {
+        this.extensionSocket = this.pickLiveExtensionSocket();
+      }
+      if (!this.extensionSocket) {
+        this.stopExtensionKeepAlive();
+        return;
+      }
+      this.extensionSocket.send(JSON.stringify({
+        type: PointerMessageType.PING,
+        data: {},
+        timestamp: Date.now(),
+      }));
+    }, EXTENSION_KEEPALIVE_INTERVAL);
+    this.keepAliveTimer.unref?.();
+  }
+
+  private stopExtensionKeepAlive(): void {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
   }
 
   public sendToExtension(type: string, data: any): boolean {
+    if (!this.extensionSocket || this.extensionSocket.readyState !== 1) {
+      this.extensionSocket = this.pickLiveExtensionSocket();
+    }
     if (!this.extensionSocket || this.extensionSocket.readyState !== 1) return false;
     this.extensionSocket.send(JSON.stringify({ type, data, timestamp: Date.now() }));
     return true;
@@ -173,6 +217,7 @@ export default class WebSocketService {
   }
 
   public stop(): void {
+    this.stopExtensionKeepAlive();
     if (this.wss) {
       this.wss.close();
       this.wss = null;

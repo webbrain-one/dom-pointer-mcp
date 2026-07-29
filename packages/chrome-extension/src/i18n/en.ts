@@ -16,6 +16,8 @@ const en: Record<MessageKey, string> = {
   'popup.serverChecking': 'Checking server...',
   'popup.serverReachable': 'Reachable on port {port}',
   'popup.serverUnreachable': 'Cannot reach server on port {port}',
+  'popup.automationConnected': 'Automation connected',
+  'popup.automationDisconnected': 'Automation disconnected, click to reconnect',
   'popup.savedSuccess': 'Settings saved successfully',
   'popup.resetSuccess': 'Settings reset to defaults',
   'popup.portError': 'Port must be a number between 1 and 65535',

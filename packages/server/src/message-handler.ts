@@ -103,6 +103,10 @@ async function buildStateFromMessage(
     return null;
   }
 
+  if (type === PointerMessageType.EXTENSION_HELLO) {
+    return null;
+  }
+
   logger.warn(`Received unknown message type: ${type}`);
   return null;
 }

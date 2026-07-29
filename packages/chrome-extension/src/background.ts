@@ -162,6 +162,27 @@ chrome.runtime.onMessage
       return true;
     }
 
+    if (request.type === 'GET_AUTOMATION_STATUS') {
+      ready.then(() => {
+        sendResponse({
+          enabled: currentConfig.browserAutomation.enabled,
+          connected: elementSender.connected,
+        });
+      }).catch(() => sendResponse({ enabled: false, connected: false }));
+      return true;
+    }
+
+    if (request.type === 'RECONNECT_AUTOMATION') {
+      ready.then(async () => {
+        if (currentConfig.browserAutomation.enabled) {
+          elementSender.keepAlive(true);
+          await elementSender.connect(currentConfig.websocket.port);
+        }
+        sendResponse({ connected: elementSender.connected });
+      }).catch(() => sendResponse({ connected: false }));
+      return true;
+    }
+
     if (request.type === 'SELECTION_SENT' && request.data) {
       ready.then(() => elementSender.sendSelection(
         request.data,
