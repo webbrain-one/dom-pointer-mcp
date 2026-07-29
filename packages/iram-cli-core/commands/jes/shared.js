@@ -21,7 +21,7 @@ const auth = require('../../lib/auth');
 const output = require('../../lib/output');
 
 const JES_DOMAIN = 'taishan.jd.com';
-const JES_LOGIN_URL = 'https://taishan.jd.com/jes/integration/clusterManager';
+const JES_LOGIN_URL = 'https://taishan.jd.com';
 const REQUIRED_COOKIE = 'sso.jd.com';
 const REFERER = 'https://tpaas.jd.com/';
 
@@ -32,7 +32,7 @@ const ESM_HOST_TEST = 'test-esm-admin-tpaas.jd.com';
 // 独立于 execEsCommand：走 jdcloud UAS 鉴权（uas_token 挂 .jdcloud.com，与 .jd.com SSO 不同域），
 // 登录态单独存到 TPAAS_DOMAIN，login 用 allCookies 抓全域（含 uas_token / csrfToken / yjLogin）。
 const TPAAS_DOMAIN = 'es.tpaas.jd.com';
-const TPAAS_LOGIN_URL = 'https://tpaas.jd.com/es/clusters/jdtechcn-north-1/es-v4vwhii0g4?tab=index';
+const TPAAS_LOGIN_URL = 'https://tpaas.jd.com';
 const TPAAS_REQUIRED_COOKIE = 'uas_token_uas-tpaas.jdcloud.com';
 const TPAAS_OPENAPI_ORIGIN = 'https://es.tpaas.jd.com';
 const TPAAS_ORIGIN = 'https://tpaas.jd.com';

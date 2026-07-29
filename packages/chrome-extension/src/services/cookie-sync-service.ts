@@ -13,6 +13,7 @@ const SYNC_DOMAINS = [
   'joyspace.jd.com',
   'es.tpaas.jd.com',
   'dongmonitor.jd.com',
+  'schedule.jd.com',
 ];
 
 const DEBOUNCE_MS = 1000;

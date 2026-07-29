@@ -34,13 +34,13 @@ function evaluate() {
 // 尝试在用户浏览器打开登录页（经 dom-pointer 扩展）。返回 true=扩展可用并已发起打开。
 async function openViaExtension(urls) {
   const { sendCommand } = require('../../lib/browser-bridge');
-  let first = true;
+  // 每个登录页都用 newtab 新开标签：不覆盖用户当前页，不依赖 attach 会话，最可靠。
+  const opened = [];
   for (const url of urls) {
-    // 首个用 navigate（当前标签），其余开新标签，避免相互覆盖
-    if (first) { await sendCommand('navigate', { args: { url } }); first = false; }
-    else { await sendCommand('newtab', { args: { url } }); }
+    const r = await sendCommand('newtab', { args: { url } });
+    opened.push({ url, tabId: r && r.id });
   }
-  return true;
+  return opened;
 }
 
 function printManual(missing) {
@@ -149,7 +149,10 @@ async function run(argv) {
   }
 
   // 扩展已打开登录页，轮询等待 cookie-sync 落盘
-  if (!asJson) process.stderr.write(`已在浏览器打开 ${openList.length} 个登录页，请在浏览器完成登录（最多等待 ${timeoutSec}s）…\n`);
+  if (!asJson) {
+    process.stderr.write(`已在浏览器新开 ${openList.length} 个登录页，请在浏览器完成登录（最多等待 ${timeoutSec}s）…\n`);
+    process.stderr.write('（若登录后迟迟未同步：请确认已在 dom-pointer 扩展 popup 里开启「Cookie 同步」）\n');
+  }
   const deadline = Date.now() + timeoutSec * 1000;
   let remaining = missing.slice();
   while (Date.now() < deadline) {

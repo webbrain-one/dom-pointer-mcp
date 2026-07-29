@@ -21,6 +21,7 @@ const DEFAULT_SYNC_DOMAINS = [
   'joyspace.jd.com',
   'es.tpaas.jd.com',
   'dongmonitor.jd.com',
+  'schedule.jd.com',
 ];
 
 interface CookieStoreEntry {

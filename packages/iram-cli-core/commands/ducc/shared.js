@@ -15,7 +15,7 @@ const auth = require('../../lib/auth');
 const output = require('../../lib/output');
 
 const DUCC_DOMAIN = 'taishan.jd.com';
-const DUCC_LOGIN_URL = 'https://taishan.jd.com/ducc/web/nswork';
+const DUCC_LOGIN_URL = 'https://taishan.jd.com';
 const REQUIRED_COOKIE = 'sso.jd.com';
 const API_ORIGIN = 'https://taishan.jd.com';
 const NSWORK_URL = 'https://taishan.jd.com/ducc/web/nswork';

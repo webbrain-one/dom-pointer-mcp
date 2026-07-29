@@ -19,7 +19,9 @@ const LOGBOOK_DOMAIN = 'dongmonitor.jd.com';
 const LOGBOOK_ORIGIN = 'https://dongmonitor.jd.com';
 const API_BASE = 'https://dongmonitor.jd.com/api';
 const REQUIRED_COOKIE = 'sso.jd.com';
-const LOGIN_URL = 'https://dongmonitor.jd.com/logbook/query/grep?appName=ccs-am-server&platform=jdos';
+const LOGIN_URL = 'https://dongmonitor.jd.com';
+// API 请求的 Referer 仍用真实页面路径（网关可能校验），与登录跳转 URL 解耦
+const REFERER = 'https://dongmonitor.jd.com/logbook/query/grep';
 
 // 前端硬编码的网关标识 token（origin-logbook/<ver>/js/*.js 拦截器常量）。
 // 随前端大改版可能变；届时抓包 queryApi 的 token 头即可更新。
@@ -189,7 +191,7 @@ async function establishGatewaySession(cookieHeader) {
       'x-proxy-opts': PROXY_OPTS.hostApi,
       app: 'logbook-web',
       token: LOGBOOK_QUERY_TOKEN,
-      Referer: LOGIN_URL,
+      Referer: REFERER,
     },
   });
   const gw = {};
@@ -215,7 +217,7 @@ function gatewayHeaders(apiPath, erp) {
   const p = String(apiPath || '');
   const headers = {
     Accept: 'application/json, text/plain, */*',
-    Referer: LOGIN_URL,
+    Referer: REFERER,
   };
   if (p.includes('/tianweiApi/')) {
     headers['x-proxy-opts'] = PROXY_OPTS.tianweiApi;

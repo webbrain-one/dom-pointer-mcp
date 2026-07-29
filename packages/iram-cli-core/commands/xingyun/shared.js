@@ -12,7 +12,7 @@ const config = require('../../lib/config');
 // 登录在 xingyun.jd.com（SSO 把登录态种到 .jd.com 全域，jcd.jd.com API 借此鉴权），
 // cookie 抓全量存到 xingyun.jd.com 键下。
 const XINGYUN_DOMAIN = 'xingyun.jd.com';
-const XINGYUN_LOGIN_URL = 'http://xingyun.jd.com/jdosCD/ls/apps';
+const XINGYUN_LOGIN_URL = 'http://xingyun.jd.com';
 const REQUIRED_COOKIE = 'sso.jd.com';
 const API_BASE = 'http://jcd.jd.com';
 

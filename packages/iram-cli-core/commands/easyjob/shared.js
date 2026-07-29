@@ -17,7 +17,7 @@ const auth = require('../../lib/auth');
 const output = require('../../lib/output');
 
 const EASYJOB_DOMAIN = 'schedule.jd.com';
-const EASYJOB_LOGIN_URL = 'https://schedule.jd.com/app/list';
+const EASYJOB_LOGIN_URL = 'https://schedule.jd.com';
 const REQUIRED_COOKIE = 'schedule-session-id';
 const API_ORIGIN = 'https://schedule.jd.com';
 

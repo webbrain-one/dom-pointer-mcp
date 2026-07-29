@@ -13,7 +13,7 @@ const config = require('../../lib/config');
 //   jacp-pmp-s.jd.com → appId pmp           （project/query、workItem/audit）
 //   jtime.jd.com     → appId jacp-worktime  （worktime/day、fill/worktime）
 const PMP_DOMAIN = 'xingyun.jd.com';
-const PMP_LOGIN_URL = 'http://xingyun.jd.com/jtime/percentReport/percentweekly';
+const PMP_LOGIN_URL = 'http://xingyun.jd.com';
 const REQUIRED_COOKIE = 'sso.jd.com';
 
 const XINGYUN_BASE = 'http://xingyun.jd.com';

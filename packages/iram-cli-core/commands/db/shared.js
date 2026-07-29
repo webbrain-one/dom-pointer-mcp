@@ -13,7 +13,7 @@ const output = require('../../lib/output');
 
 const MYDB_ORIGIN = 'https://mydb.jdfmgt.com';
 const MYDB_DOMAIN = 'mydb.jdfmgt.com';
-const MYDB_LOGIN_URL = MYDB_ORIGIN + '/';
+const MYDB_LOGIN_URL = MYDB_ORIGIN;
 const REQUIRED_COOKIE = 'rememberMe';
 
 function dc() {
