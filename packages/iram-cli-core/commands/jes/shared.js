@@ -347,7 +347,7 @@ async function tpaasGetCookieOrThrow(allowLogin) {
   const ch = auth.getCookieHeader(TPAAS_DOMAIN);
   if (ch) return ch;
   if (!allowLogin) {
-    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes tpaas-login' }));
+    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes login' }));
   }
   process.stderr.write('未检测到 tpaas 登录态，正在打开浏览器登录（登录后自动继续，超时 120s）…\n');
   return tpaasDoLogin();
@@ -355,7 +355,7 @@ async function tpaasGetCookieOrThrow(allowLogin) {
 
 async function tpaasReloginOrThrow(allowLogin) {
   if (!allowLogin) {
-    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes tpaas-login', expired: true }));
+    throw errAuth(auth.authErrorMessage({ platform: 'tpaas（es.tpaas.jd.com）', loginUrl: TPAAS_LOGIN_URL, loginCmd: 'iramcli jes login', expired: true }));
   }
   process.stderr.write('tpaas 登录态失效，正在打开浏览器重新登录…\n');
   return tpaasDoLogin();

@@ -19,7 +19,7 @@ async function cmdLogin(argv) {
   return 0;
 }
 
-async function cmdAuthStatus(argv) {
+async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
   config.loadConfig();
@@ -33,4 +33,4 @@ async function cmdAuthStatus(argv) {
   return 0;
 }
 
-module.exports = { cmdLogin, cmdAuthStatus };
+module.exports = { cmdLogin, cmdStatus };

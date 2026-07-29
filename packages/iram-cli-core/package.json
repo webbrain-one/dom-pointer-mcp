@@ -9,8 +9,7 @@
   "files": [
     "bin",
     "lib",
-    "commands",
-    "build-info.json"
+    "commands"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"

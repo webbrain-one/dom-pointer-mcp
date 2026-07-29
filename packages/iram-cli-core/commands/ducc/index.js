@@ -26,7 +26,7 @@ async function cmdLogin(argv) {
   return 0;
 }
 
-async function cmdAuthStatus(argv) {
+async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
   config.loadConfig();
@@ -58,7 +58,7 @@ function printHelp() {
       title: 'iramcli ducc —— DUCC 配置中心（只读，不支持增删改/发布）',
       commands: [
         { usage: 'login', desc: '打开浏览器登录 DUCC 并抓取 cookie' },
-        { usage: 'auth-status', desc: '查看 DUCC 登录态（可复用行云 SSO）' },
+        { usage: 'status', desc: '查看 DUCC 登录态（可复用行云 SSO）' },
         {
           usage: 'list [keyword] --namespace <ns> --configuration <cfg> --ducc-profile <profile> [选项]',
           desc: '列出配置项 key 列表（可按关键词过滤）',
@@ -95,7 +95,7 @@ async function run(argv) {
   const action = argv[0];
   const rest = argv.slice(1);
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
   const handler = READ_CMDS[action];
   if (handler) {
     const asJson = rest.includes('--json');

@@ -20,9 +20,9 @@
 
 ### 1. bump 版本
 
-手动修改 `packages/cli/package.json` 的 `version`（patch / minor / major，视改动而定）。
+手动修改 `packages/cli/package.json` 的 `version`（patch / minor / major，视改动而定）。这是版本号的**唯一真源**。
 
-如涉及 iramcli 核心改动，同步更新 `packages/iram-cli-core/build-info.json` 的 `version` / `commit` / `buildTime`。
+> `iramcli version` 显示的 `build-info`（version/commit/buildTime）由 `bundle.sh` 在 `prepack` 时**自动生成到 `vendor/`**，读取 `packages/cli/package.json` 的 `version` + 当前 git 短哈希 + 构建时间，无需手动同步。仓库里的 `packages/iram-cli-core/build-info.json` 仅作未打包直跑源码时的静态兜底。
 
 ### 2. 全量构建
 
@@ -51,7 +51,7 @@ npm publish --registry http://registry.m.jd.com
 ### 4. 提交版本变更
 
 ```bash
-git add packages/cli/package.json packages/iram-cli-core/build-info.json
+git add packages/cli/package.json
 git commit -m "chore: 发布 @jd/iramcli x.y.z（说明本次发布内容）"
 git push
 ```

@@ -25,7 +25,7 @@ async function cmdLogin(argv) {
   return 0;
 }
 
-async function cmdAuthStatus(argv) {
+async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
   config.loadConfig();
@@ -56,7 +56,7 @@ function printHelp() {
       title: 'iramcli easyjob —— 泰山 EasyJob 定时任务（schedule.jd.com，只读查询）',
       commands: [
         { usage: 'login', desc: '打开浏览器登录 schedule.jd.com 并抓取 cookie（独立会话，不复用行云/DUCC SSO）' },
-        { usage: 'auth-status', desc: '查看登录态' },
+        { usage: 'status', desc: '查看登录态' },
         { usage: 'apps [keyword]', desc: '我有权限的应用列表（可按 appId 关键词过滤）' },
         { usage: 'jobs --app <appId> [keyword]', desc: '某应用的定时任务列表（keyword 匹配名/描述/类名）' },
         { usage: 'job --app <appId> --job <j>', desc: '任务详情（--job 支持 jobName/描述/类短名）' },
@@ -78,7 +78,7 @@ async function run(argv) {
   const action = argv[0];
   const rest = argv.slice(1);
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
   const handler = CMDS[action];
   if (handler) {
     const asJson = rest.includes('--json');

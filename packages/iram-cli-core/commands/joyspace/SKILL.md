@@ -71,7 +71,7 @@ iramcli joyspace delete <doc-url> --execute --json  # 2. 执行（移入回收�
 | 命令 | 用途 |
 |------|------|
 | `login` | 打开浏览器登录 JoySpace 并抓 cookie（一般无需——可复用行云登录态） |
-| `auth-status` | 查看登录态（会提示能否复用行云 SSO） |
+| `status` | 查看登录态（会提示能否复用行云 SSO） |
 
 ### 查询命令
 

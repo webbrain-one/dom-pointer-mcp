@@ -2,7 +2,7 @@
 
 const config = require('../../lib/config');
 const { renderDomainHelp } = require('../../lib/help');
-const { cmdLogin, cmdAuthStatus } = require('./login');
+const { cmdLogin, cmdStatus } = require('./login');
 
 const CMDS = {
   grep: require('./grep').run,
@@ -14,7 +14,7 @@ async function run(argv) {
   const action = argv[0];
   const rest = argv.slice(1);
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
   const handler = CMDS[action];
   if (handler) {
     const asJson = rest.includes('--json');
@@ -29,7 +29,7 @@ async function run(argv) {
       title: 'iramcli logbook —— Logbook（DongMonitor）日志检索（纯 API）',
       commands: [
         { usage: 'login', desc: '打开浏览器登录 Logbook 并抓取 cookie（独立 SSO，不与行云互通）' },
-        { usage: 'auth-status', desc: '查看登录态' },
+        { usage: 'status', desc: '查看登录态' },
         { usage: 'apps [--keyword <kw>] [--erp <erp>] [--platform jdos]', desc: '列出当前 erp 名下登记的应用（≠ 可 grep 的全部应用）' },
         {
           usage: 'grep <关键词> --app <应用> [选项]',

@@ -2,7 +2,7 @@
 
 const config = require('../../lib/config');
 const { renderDomainHelp } = require('../../lib/help');
-const { cmdLogin, cmdAuthStatus } = require('./login');
+const { cmdLogin, cmdStatus } = require('./login');
 
 function failFromErr(asJson, e) {
   const type = e.errorType || 'network';
@@ -28,7 +28,7 @@ async function run(argv) {
   const action = argv[0];
   const rest = argv.slice(1);
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
   const handler = CMDS[action];
   if (handler) {
     const asJson = rest.includes('--json');
@@ -43,7 +43,7 @@ async function run(argv) {
       title: 'iramcli pmp —— 行云项目管理（PMP：工时/任务/工作项/迭代）',
       commands: [
         { usage: 'login', desc: '打开浏览器登录并抓取 cookie' },
-        { usage: 'auth-status', desc: '查看登录态' },
+        { usage: 'status', desc: '查看登录态' },
         {
           usage: 'list <scope> [...]',
           desc: '列表查询。scope: spaces / projects / cards / tasks / sprints / members',

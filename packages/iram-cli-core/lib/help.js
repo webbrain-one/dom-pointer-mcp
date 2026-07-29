@@ -77,11 +77,13 @@ function renderTopHelp({ domains, loadMeta }) {
 
   out.push(
     '',
-    '每个域均支持 login / auth-status（db 用 login / status；jes 另有 tpaas-login / tpaas-status），首次使用先 login',
+    '全局登录：iramcli login —— 一条命令检查并补齐所有域的登录态（缺失域经 dom-pointer 扩展打开登录页自动同步，或打印登录 URL 供手动登录）',
+    '每个域也支持 iramcli <domain> login / status（首次使用先 login）',
     '完整命令见：iramcli <domain>（不带 action 时打印该域帮助）',
     '版本信息：iramcli version',
     '',
     '示例：',
+    '  iramcli login',
     '  iramcli db query --ds urge_cloud_flow_new --sql "SELECT 1"',
     '  iramcli db status',
     '  iramcli xingyun apps',

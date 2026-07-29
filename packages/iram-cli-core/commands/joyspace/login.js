@@ -2,7 +2,7 @@
 
 const S = require('./shared');
 
-// ===== 子命令：login / auth-status =====
+// ===== 子命令：login / status =====
 async function cmdLogin(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
@@ -19,7 +19,7 @@ async function cmdLogin(argv) {
   return 0;
 }
 
-async function cmdAuthStatus(argv) {
+async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
   S.config.loadConfig();
@@ -35,4 +35,4 @@ async function cmdAuthStatus(argv) {
   return 0;
 }
 
-module.exports = { cmdLogin, cmdAuthStatus };
+module.exports = { cmdLogin, cmdStatus };

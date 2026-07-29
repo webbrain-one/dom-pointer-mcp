@@ -5,6 +5,7 @@ const path = require('path');
 const { renderTopHelp } = require('../lib/help');
 
 const DOMAINS = {
+  login: () => require('../commands/login'),
   db: () => require('../commands/db'),
   xingyun: () => require('../commands/xingyun'),
   joyspace: () => require('../commands/joyspace'),

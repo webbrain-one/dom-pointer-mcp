@@ -73,12 +73,12 @@ iramcli db list-ds --query ccs --json
 ```bash
 # 登录（独立临时 profile 的 Chrome，抓全量 .jd.com SSO cookie）
 iramcli xingyun login
-iramcli xingyun auth-status
+iramcli xingyun status
 
 # 查询
 iramcli xingyun apps [keyword] [--limit 20]      # 我的应用列表
 iramcli xingyun app-info <app>                   # 应用详情
-iramcli xingyun status <app> [--group <g>]       # 应用全貌（分组/运行态/Pod/版本）
+iramcli xingyun app-status <app> [--group <g>]   # 应用全貌（分组/运行态/Pod/版本）
 iramcli xingyun groups <app>                     # 分组列表
 iramcli xingyun instances <app> --group <g>      # Pod 实例详情
 iramcli xingyun builds <app> [--limit 10]        # 构建历史

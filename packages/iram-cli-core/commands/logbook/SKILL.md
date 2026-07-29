@@ -18,7 +18,7 @@ description: 用 iramcli 检索 Logbook（DongMonitor，dongmonitor.jd.com）线
 | 命令 | 用途 |
 |------|------|
 | `login` | 打开浏览器登录 Logbook 并抓 cookie（独立 SSO，不与行云互通） |
-| `auth-status` | 查看登录态 |
+| `status` | 查看登录态 |
 | `apps [--keyword <kw>] [--erp <erp>] [--platform jdos]` | 列出当前 erp 名下登记的应用（注意：≠ 可 grep 的全部应用） |
 | `grep <关键词> --app <应用> [选项]` | 按关键词检索日志 |
 

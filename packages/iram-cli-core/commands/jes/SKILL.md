@@ -14,18 +14,18 @@ jes 域涉及两个不同鉴权体系，登录态分开存，互不干扰：
 | 命令 | 后端 | 鉴权 | 登录方式 |
 |------|------|------|----------|
 | `query` | `esm-admin-tpaas.jd.com`（execEsCommand） | `.jd.com` SSO | 复用行云 cookie，或 `iramcli jes login` |
-| `instance-list` / `template-list` / `template-detail` | `es.tpaas.jd.com/openApi`（jdcloud UAS） | jdcloud UAS（`uas_token_*` 挂 `.jdcloud.com`） | **必须 `iramcli jes tpaas-login`** |
+| `instance-list` / `template-list` / `template-detail` | `es.tpaas.jd.com/openApi`（jdcloud UAS） | jdcloud UAS（`uas_token_*` 挂 `.jdcloud.com`） | `iramcli jes login`（会一并登 tpaas） |
 
 - **query** 与行云同为 `.jd.com` SSO，若已 `iramcli xingyun login` 过则通常无需再登。
-- **instance/template 三命令** 走独立的 tpaas UAS 登录态（复用不了行云 SSO），**首次用前必须 `iramcli jes tpaas-login`**。
+- **instance/template 三命令** 走独立的 tpaas UAS 登录态（复用不了行云 SSO）。`iramcli jes login` 会**依次登 query 与 tpaas 两套**，一次搞定；也可 `iramcli jes login --tpaas-only` 只补 tpaas、`--skip-tpaas` 只登 query。
 - cookie 失效时任意命令加 `--auto-login` 自动弹浏览器重登。
 - 给 agent 消费统一加 `--json`。
 
 ```bash
-iramcli jes login          # query 用（一般可复用行云，免登）
-iramcli jes tpaas-login    # instance-list / template-* 用（必须，jdcloud UAS）
-iramcli jes auth-status    # 查 query 侧登录态
-iramcli jes tpaas-status   # 查 tpaas 侧登录态
+iramcli jes login          # 依次登 query（可复用行云）+ tpaas（jdcloud UAS）
+iramcli jes login --skip-tpaas   # 只登 query
+iramcli jes login --tpaas-only   # 只登 tpaas（模板接口用）
+iramcli jes status         # 查 query 与 tpaas 两侧登录态
 ```
 
 ## 已知集群（region jdtechcn-north-1）
@@ -91,7 +91,7 @@ echo '{"size":1,"query":{"match_all":{}}}' | \
 - 输出：ES `_search` 原生响应（`hits` 等）。人读模式把 hits 渲染成表格；聚合/`_cat`/count 无 hits 时打印原始 JSON。
 - 单次 `size` 上限约 1000，超量用 `search_after` 分页。
 
-### instance-list（UAS，需 tpaas-login）
+### instance-list（UAS，需先 jes login）
 
 | 选项 | 说明 |
 |------|------|
@@ -99,7 +99,7 @@ echo '{"size":1,"query":{"match_all":{}}}' | \
 | `--status <状态>` | 按状态过滤（如 running） |
 | `--page-size <n>` | 单页条数（默认 50） |
 
-### template-list / template-detail（UAS，需 tpaas-login）
+### template-list / template-detail（UAS，需先 jes login）
 
 | 选项 | 说明 |
 |------|------|
@@ -114,7 +114,7 @@ echo '{"size":1,"query":{"match_all":{}}}' | \
 
 ## Notes
 
-- **query 与 tpaas 命令登录态分开**：query 走 SSO、instance/template 走 UAS。三命令报 "uas not found" / auth 失效就 `iramcli jes tpaas-login`（或加 `--auto-login`）。
+- **query 与 tpaas 命令登录态分开**：query 走 SSO、instance/template 走 UAS。三命令报 "uas not found" / auth 失效就 `iramcli jes login`（或加 `--auto-login`）。
 - **两套 id 别混**：`--cluster-id`（数字，query）≠ `--instance-id`（es-xxx，模板）。统一用 `--cluster <名>` 最省心。
 - 退出码：0 成功 / 2 参数错误 / 3 未登录或登录态失效 / 4 业务错误 / 5 网络或平台错误。
 - `--json` 模式结果与错误都走 stdout，靠 `ok` 字段判断。

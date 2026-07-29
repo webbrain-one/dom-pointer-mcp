@@ -1,6 +1,6 @@
 {
   "name": "@jd/iramcli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "京东科技资管 CLI 套件：iramcli（原子 CLI）+ dom-pointer（浏览器自动化 MCP）。一次安装，两命令齐备。",
   "bin": {
     "iramcli": "bin/iramcli.js",

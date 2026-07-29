@@ -61,7 +61,7 @@ iramcli easyjob job --app ccs_quality --job 4082086742720971807
 | 命令 | 用途 |
 |------|------|
 | `login` | 打开浏览器登录 schedule.jd.com 并抓 cookie（独立会话，不复用行云） |
-| `auth-status` | 查看登录态 |
+| `status` | 查看登录态 |
 
 ### 查询命令
 

@@ -2,7 +2,7 @@
 
 const config = require('../../lib/config');
 const { renderDomainHelp } = require('../../lib/help');
-const { cmdLogin, cmdAuthStatus } = require('./login');
+const { cmdLogin, cmdStatus } = require('./login');
 
 function failFromErr(asJson, e) {
   const type = e.errorType || 'network';
@@ -26,7 +26,7 @@ const READ_CMDS = {
   'config-get': require('./config-get').run,
   domains: require('./domains').run,
   me: require('./me').run,
-  status: require('./status').run,
+  'app-status': require('./status').run,
   'build-log': require('./build-log').run,
   'instance-log': require('./instance-log').run,
   log: require('./log').run,
@@ -41,7 +41,7 @@ async function run(argv) {
   const action = argv[0];
   const rest = argv.slice(1);
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
   const handler = READ_CMDS[action];
   if (handler) {
     const asJson = rest.includes('--json');
@@ -56,10 +56,10 @@ async function run(argv) {
       title: 'iramcli xingyun —— 行云部署应用管理',
       commands: [
         { usage: 'login', desc: '打开浏览器登录行云并抓取 cookie' },
-        { usage: 'auth-status', desc: '查看行云登录态' },
+        { usage: 'status', desc: '查看行云登录态' },
         { usage: 'apps [keyword] [--limit 20]', desc: '我的应用列表' },
         { usage: 'app-info <app>', desc: '应用详情' },
-        { usage: 'status <app> [--group <g>]', desc: '应用全貌（分组/运行态/Pod/版本）' },
+        { usage: 'app-status <app> [--group <g>]', desc: '应用全貌（分组/运行态/Pod/版本）' },
         { usage: 'groups <app>', desc: '分组列表' },
         { usage: 'instances <app> --group <g>', desc: 'Pod 实例详情' },
         { usage: 'builds <app> [--limit 10]', desc: '构建历史' },
@@ -90,7 +90,7 @@ const meta = {
   actions: {
     查询: [
       'apps', 'app-info', 'groups', 'instances', 'builds', 'branches',
-      'deploy-status', 'deploy-history', 'config-list', 'config-get', 'domains', 'me', 'status',
+      'deploy-status', 'deploy-history', 'config-list', 'config-get', 'domains', 'me', 'app-status',
       'build-log', 'instance-log', 'log',
     ],
     写操作: ['build', 'deploy', 'rollback', 'scale'],

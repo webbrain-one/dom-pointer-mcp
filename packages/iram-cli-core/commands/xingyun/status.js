@@ -5,7 +5,7 @@ const S = require('./shared');
 async function cmdStatus(argv, cfg) {
   const { parsed, asJson, autoLogin, cookieRef } = await S.prep(argv);
   const app = parsed._[0];
-  if (!app) return S.fail(asJson, 'args', '缺少应用代码。用法：iramcli xingyun status <app> [--group <g>]', null, 2);
+  if (!app) return S.fail(asJson, 'args', '缺少应用代码。用法：iramcli xingyun app-status <app> [--group <g>]', null, 2);
 
   const appInfo = await S.getAppInfo(cookieRef, autoLogin, app);
   const groupsResult = await S.apiWithAuth(cookieRef, autoLogin, `/jdos/api/apps/${app}/group?pageNum=1&pageSize=100&needTotalCount=true`);

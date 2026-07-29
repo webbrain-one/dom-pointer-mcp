@@ -12,67 +12,65 @@ const instanceList = require('./instance-list');
 const templateList = require('./template-list');
 const templateDetail = require('./template-detail');
 
-// ===== 认证子命令 =====
+// ===== 认证子命令（合并两套登录态：query 走 .jd.com SSO；tpaas 走 jdcloud UAS）=====
 async function cmdLogin(argv) {
-  const parsed = S.parseArgs(argv, { boolean: ['json'] });
+  const parsed = S.parseArgs(argv, { boolean: ['json', 'tpaas-only', 'skip-tpaas'] });
   const asJson = !!parsed.json;
   const cfg = config.loadConfig();
   if (!cfg.browserPath) return S.fail(asJson, 'args', '未探测到浏览器。请在 ~/.iramcli/config.json 配置 browserPath。', null, 2);
-  process.stderr.write('正在打开浏览器登录 JES（taishan.jd.com），登录后自动抓取 cookie（超时 120s）…\n');
-  try {
-    await S.doLogin();
-  } catch (e) {
-    return S.fail(asJson, 'auth', '登录失败：' + e.message, null, 3);
+
+  const results = {};
+  // 1) query 侧（.jd.com SSO）——除非 --tpaas-only
+  if (!parsed['tpaas-only']) {
+    process.stderr.write('正在打开浏览器登录 JES（taishan.jd.com，query 用 .jd.com SSO），登录后自动抓取 cookie…\n');
+    try {
+      await S.doLogin();
+      results.query = { ok: true, domain: S.JES_DOMAIN };
+    } catch (e) {
+      if (asJson) { process.stdout.write(JSON.stringify({ ok: false, errorType: 'auth', message: 'query 登录失败：' + e.message }) + '\n'); return 3; }
+      process.stderr.write('query 登录失败：' + e.message + '\n');
+      return 3;
+    }
   }
-  if (asJson) process.stdout.write(JSON.stringify({ ok: true, domain: S.JES_DOMAIN }) + '\n');
-  else process.stdout.write(`登录成功，cookie 已保存（域 ${S.JES_DOMAIN}）\n`);
+  // 2) tpaas 侧（jdcloud UAS，模板接口用）——除非 --skip-tpaas
+  if (!parsed['skip-tpaas']) {
+    process.stderr.write('正在打开浏览器登录 tpaas（es.tpaas.jd.com，模板接口用 jdcloud UAS，与 query 分开），登录后自动抓取 cookie…\n');
+    try {
+      await S.tpaasDoLogin();
+      results.tpaas = { ok: true, domain: S.TPAAS_DOMAIN };
+    } catch (e) {
+      if (asJson) { process.stdout.write(JSON.stringify({ ok: false, errorType: 'auth', message: 'tpaas 登录失败：' + e.message, query: results.query || null }) + '\n'); return 3; }
+      process.stderr.write('tpaas 登录失败：' + e.message + '\n');
+      return 3;
+    }
+  }
+  if (asJson) { process.stdout.write(JSON.stringify({ ok: true, ...results }) + '\n'); return 0; }
+  process.stdout.write('登录成功，cookie 已保存。\n');
   return 0;
 }
 
-async function cmdAuthStatus(argv) {
+async function cmdStatus(argv) {
   const parsed = S.parseArgs(argv, { boolean: ['json'] });
   const asJson = !!parsed.json;
   config.loadConfig();
   const st = S.auth.getStatus(S.JES_DOMAIN);
   const xy = S.auth.getStatus('xingyun.jd.com');
+  const tpaas = S.auth.getStatus(S.TPAAS_DOMAIN);
   if (asJson) {
-    process.stdout.write(JSON.stringify({ ok: true, ...st, reusableXingyun: xy.hasCookie }) + '\n');
+    process.stdout.write(JSON.stringify({
+      ok: true,
+      query: { ...st, reusableXingyun: xy.hasCookie },
+      tpaas: { ...tpaas },
+    }) + '\n');
     return 0;
   }
-  if (st.hasCookie) process.stdout.write(`JES（${S.JES_DOMAIN}）：已缓存 cookie，抓取于 ${st.capturedAtText}\n`);
-  else if (xy.hasCookie) process.stdout.write(`JES（${S.JES_DOMAIN}）：未直接登录，但可复用行云 SSO cookie（抓取于 ${xy.capturedAtText}）\n`);
-  else process.stdout.write(`JES（${S.JES_DOMAIN}）：未登录。运行 iramcli jes login，或先登录行云复用其 SSO。\n`);
-  return 0;
-}
-
-// ===== tpaas 认证子命令（索引模板接口用；jdcloud UAS，独立登录态）=====
-async function cmdTpaasLogin(argv) {
-  const parsed = S.parseArgs(argv, { boolean: ['json'] });
-  const asJson = !!parsed.json;
-  const cfg = config.loadConfig();
-  if (!cfg.browserPath) return S.fail(asJson, 'args', '未探测到浏览器。请在 ~/.iramcli/config.json 配置 browserPath。', null, 2);
-  process.stderr.write('正在打开浏览器登录 tpaas（es.tpaas.jd.com），登录后自动抓取 cookie（超时 120s）…\n');
-  try {
-    await S.tpaasDoLogin();
-  } catch (e) {
-    return S.fail(asJson, 'auth', '登录失败：' + e.message, null, 3);
-  }
-  if (asJson) process.stdout.write(JSON.stringify({ ok: true, domain: S.TPAAS_DOMAIN }) + '\n');
-  else process.stdout.write(`登录成功，cookie 已保存（域 ${S.TPAAS_DOMAIN}）\n`);
-  return 0;
-}
-
-async function cmdTpaasStatus(argv) {
-  const parsed = S.parseArgs(argv, { boolean: ['json'] });
-  const asJson = !!parsed.json;
-  config.loadConfig();
-  const st = S.auth.getStatus(S.TPAAS_DOMAIN);
-  if (asJson) {
-    process.stdout.write(JSON.stringify({ ok: true, ...st }) + '\n');
-    return 0;
-  }
-  if (st.hasCookie) process.stdout.write(`tpaas（${S.TPAAS_DOMAIN}）：已缓存 cookie，抓取于 ${st.capturedAtText}\n`);
-  else process.stdout.write(`tpaas（${S.TPAAS_DOMAIN}）：未登录。运行 iramcli jes tpaas-login（模板接口用，jdcloud UAS 鉴权，与 query 的 SSO 分开）。\n`);
+  // query 侧
+  if (st.hasCookie) process.stdout.write(`JES query（${S.JES_DOMAIN}）：已缓存 cookie，抓取于 ${st.capturedAtText}\n`);
+  else if (xy.hasCookie) process.stdout.write(`JES query（${S.JES_DOMAIN}）：未直接登录，但可复用行云 SSO cookie（抓取于 ${xy.capturedAtText}）\n`);
+  else process.stdout.write(`JES query（${S.JES_DOMAIN}）：未登录。运行 iramcli jes login，或先登录行云复用其 SSO。\n`);
+  // tpaas 侧
+  if (tpaas.hasCookie) process.stdout.write(`JES tpaas（${S.TPAAS_DOMAIN}）：已缓存 cookie，抓取于 ${tpaas.capturedAtText}\n`);
+  else process.stdout.write(`JES tpaas（${S.TPAAS_DOMAIN}）：未登录（模板接口 instance-list/template-* 用，jdcloud UAS）。运行 iramcli jes login。\n`);
   return 0;
 }
 
@@ -88,10 +86,8 @@ function printHelp() {
     renderDomainHelp({
       title: 'iramcli jes —— JES（泰山 tpaas Elasticsearch）查询',
       commands: [
-        { usage: 'login', desc: '打开浏览器登录 JES 并抓取 cookie（复用 .jd.com SSO，可复用行云 cookie）' },
-        { usage: 'auth-status', desc: '查看登录态' },
-        { usage: 'tpaas-login', desc: '登录 tpaas（索引模板接口用，jdcloud UAS，与 query 分开）' },
-        { usage: 'tpaas-status', desc: '查看 tpaas 登录态' },
+        { usage: 'login', desc: '登录 JES：依次登 query（.jd.com SSO，可复用行云）与 tpaas（jdcloud UAS，模板接口用）；--skip-tpaas 只登 query，--tpaas-only 只登 tpaas' },
+        { usage: 'status', desc: '查看 query 与 tpaas 两侧登录态' },
         {
           usage: 'query --index <索引> --query \'<DSL JSON>\' [--cluster <名>|--cluster-id <id>|--node <ip:port>] [--env prod|test]',
           desc: '执行 ES DSL 查询',
@@ -107,7 +103,7 @@ function printHelp() {
         { usage: 'template-detail --template <模板名> [--cluster <名>|--instance-id <id>|--env pre|prod]', desc: '索引模板详情' },
       ],
       notes: [
-        'instance-list / template-* 走 tpaas openApi，需先 tpaas-login',
+        'instance-list / template-* 走 tpaas openApi，需先 iramcli jes login（会一并登 tpaas）',
         '集群定位优先级：--instance-id > --cluster（按名查）> --env 映射（pre=es-v4vwhii0g4 / prod=es-n8g5iua8ud）',
       ],
       examples: [
@@ -129,9 +125,7 @@ async function run(argv) {
   const rest = argv.slice(1);
 
   if (action === 'login') return cmdLogin(rest);
-  if (action === 'auth-status') return cmdAuthStatus(rest);
-  if (action === 'tpaas-login') return cmdTpaasLogin(rest);
-  if (action === 'tpaas-status') return cmdTpaasStatus(rest);
+  if (action === 'status') return cmdStatus(rest);
 
   if (action === undefined || action === '-h' || action === '--help' || action === 'help') {
     printHelp();

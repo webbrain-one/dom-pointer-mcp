@@ -19,7 +19,7 @@ description: 用 iramcli 操作行云 PMP 项目管理（工时/任务/工作项
 | 命令 | 用途 |
 |------|------|
 | `login` | 打开浏览器登录并抓 cookie |
-| `auth-status` | 查看登录态 |
+| `status` | 查看登录态 |
 | `list <scope> [...]` | 列表查询，scope: `spaces` / `projects` / `cards` / `tasks` / `sprints` / `members` |
 | `worktime [--date <毫秒时间戳>]` | 个人某日工时填报（默认今日） |
 | `audit [--project <id>]` | 待审核工作项（需关联项目参数） |

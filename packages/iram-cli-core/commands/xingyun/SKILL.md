@@ -50,8 +50,8 @@ iramcli xingyun rollback <app> --group <group> --confirm --json
 ### "X 应用现在什么状态？"
 
 ```bash
-iramcli xingyun status <app> --json                    # 一键全貌（推荐）
-iramcli xingyun status <app> --group <group> --json    # 指定分组
+iramcli xingyun app-status <app> --json                    # 一键全貌（推荐）
+iramcli xingyun app-status <app> --group <group> --json    # 指定分组
 # 或分步：
 iramcli xingyun instances <app> --group <group> --json      # Pod 详情
 iramcli xingyun deploy-status <app> --group <group> --json  # 部署状态

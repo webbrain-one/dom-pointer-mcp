@@ -80,12 +80,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - 参考：删 auth 域并入 db（命令名变了）本应 MAJOR，但 0.x 阶段（`0.y.z`，尚未 1.0）按惯例可放宽为 MINOR——**1.0 之前 MINOR 允许含破坏性变更，1.0 之后严格遵守上面规则**。
 
 **用户说"发布"时**，全自动执行、无需逐步确认，遇失败自行排查修复：
-1. 按上面规则 bump `packages/cli/package.json` 的 `version`。**如涉及 iramcli 核心改动**（`packages/iram-cli-core/**`），同步更新 `packages/iram-cli-core/build-info.json` 的 `version`（与 cli 一致）、`buildTime`（`date "+%Y-%m-%d %H:%M:%S %z"`）、`commit`（本次发布提交的短哈希）。
+1. 按上面规则 bump `packages/cli/package.json` 的 `version`（版本号唯一真源）。**无需手动改 build-info**——`iramcli version` 的 version/commit/buildTime 由 `bundle.sh` 在 `prepack` 时自动读 `packages/cli/package.json` 的 `version` + 当前 git 短哈希 + 构建时间生成到 `vendor/`。
 2. 全量构建：仓库根 `pnpm build`（依次构建 shared → extension → server，产出 server/dist 与 server/extension，供 bundle 打平）。
 3. 在 `packages/cli` 下 `npm publish --registry http://registry.m.jd.com`。`prepack` 钩子会自动跑 `bundle.sh` 重新生成 `vendor/`，因此 publish 前务必先完成第 2 步的 `pnpm build`，否则 bundle 会打进旧 dist。
 4. 提交版本变更并推送（commit message 用中文，说明本次发布内容与版本号变化）。
-
-**build-info.commit 回填顺序**（避免鸡生蛋）：build-info 需要填入「本次发布提交」的哈希，但哈希提交后才有——做法是先带占位（如 `PENDING`）连同其余改动一起 `git commit` 拿到短哈希，再把哈希写回 build-info 后 `git commit --amend --no-edit`，使 build-info 里记录的正是它所在的那个提交。
 
 **发版前检查 README**：对照本次改动确认 `README.md`（根，dom-pointer 说明）与 `packages/iram-cli-core/README.md`（iramcli 说明）是否需同步（新功能、配置项、使用方式）。
 
@@ -130,11 +128,11 @@ lib/
 commands/
   <domain>/                  每个域一个目录（统一布局，无论命令多少个）：
     index.js                 导出 { run, meta }：run(argv) 做 config.loadConfig() → dispatch
-                             （login/auth-status 特判 + CMDS 表/switch）+ 域帮助（renderDomainHelp）；
+                             （login/status 特判 + CMDS 表/switch）+ 域帮助（renderDomainHelp）；
                              meta = { desc, core, actions } 供顶层 help 展示
     shared.js                常量 + 共享 helper（fetchApi/getCookieOrThrow/reloginOrThrow/apiWithAuth/prep/emitRows/fail/failFromErr…）
     <cmd>.js                 每个子命令一个文件，导出 { run }，顶部 const S = require('./shared')
-    login.js                 （可选）认证命令（cmdLogin + cmdAuthStatus），也可并入 index.js
+    login.js                 （可选）认证命令（cmdLogin + cmdStatus），也可并入 index.js
   <domain>.SKILL.md          （可选）给 agent 的编排指南，放 commands/ 下与域同名
 ```
 
@@ -142,6 +140,8 @@ commands/
 - **lib 引用深度**：目录域深一层，一律用 `../../lib/xxx`。
 - **统一目录布局**：所有域（含单命令的 jes、双命令的 db）都用 `commands/<domain>/`，不用单文件 `<domain>.js`。理由：布局一致、便于后续加命令时无需重构、shared 层强制分离认证/API/输出与命令逻辑。
 - **帮助渲染统一走 `lib/help.js`**：各域帮助用声明式 `spec`（title/commands/notes/common/examples）交给 `renderDomainHelp`；顶层 help 读各域 `meta.desc` / `meta.core` 拼一览表。新域必须导出 `meta`，否则顶层 help 该行为空。
+- **认证命令统一**：所有需登录的域一律 `iramcli <domain> login` / `iramcli <domain> status`（不再有 `auth-status` / `tpaas-login` 等异名）。jes 的 `login` 依次登两套（query 的 .jd.com SSO + tpaas 的 jdcloud UAS，可用 `--skip-tpaas`/`--tpaas-only` 分别只登一套），`status` 一并展示两侧。业务命令若与 `status` 撞名需改名（如 xingyun 应用全貌命令已从 `status` 改为 `app-status`）。
+- **全局登录 `iramcli login`**（`commands/login/` + 注册表 `lib/domains.js`）：遍历 `AUTH_DOMAINS` 判断各域是否已认证（含 SSO 复用回退），对缺失域优先经 dom-pointer 扩展（`browser navigate`/`newtab`）在用户浏览器打开登录页，靠扩展 cookie-sync 自动落盘并轮询；扩展/服务不可用则打印各未认证域登录 URL 供手动登录，最后展示结果表。`lib/domains.js` 是「登录态元信息」的单一真源（storeDomain/loginUrl/requiredCookie/allCookies/reuseFrom/loginCmd），新增需登录的域时在此登记一条。
 
 **新增一个域**：
 1. 建目录 `commands/<domain>/`：`index.js`（dispatch + `renderDomainHelp` + 导出 `meta`）+ `shared.js`（常量/API/认证/错误输出）+ 每命令一文件 `<cmd>.js`。即便只有 1 个命令也照此布局（例：jes 单 query 命令仍拆 index/shared/query）。
@@ -210,7 +210,7 @@ iramcli **抓 cookie 存本地 → Node fetch 带 Cookie 头**：
 - `xingyun/`：行云部署；`jcd.jd.com` API + `X-Tenant: ls` 头 + `/jdt` builder 前缀。
 - `joyspace/`：JoySpace 云文档；复用行云 SSO + focus-token 换取（`exchangeFocusToken`）；delete 端点抓包修正为 `v2/folders/bulkRemoveAsyn`。
 - `ducc/`：只读配置查询，`taishan.jd.com`，复用行云 SSO。
-- `jes/`：JES 泰山 tpaas ES；**两套并存认证**范例——`query` 走 `.jd.com` SSO（复用行云）→ `esm-admin-tpaas.jd.com` execEsCommand（结果在 `content`，成功码 `code:1`）；`template-list`/`template-detail` 走 **jdcloud UAS**（`uas_token_*` 挂 `.jdcloud.com`，独立登录态存 `es.tpaas.jd.com`，`tpaas-login` 抓全域 cookie，`x-csrf-token` 从 `csrfToken` cookie 自动取）→ `es.tpaas.jd.com/openApi/es/...`（结果在 `result`，失效返 HTTP 400 "uas not found"）。同一域两套登录态互不干扰。
+- `jes/`：JES 泰山 tpaas ES；**两套并存认证**范例——`query` 走 `.jd.com` SSO（复用行云）→ `esm-admin-tpaas.jd.com` execEsCommand（结果在 `content`，成功码 `code:1`）；`template-list`/`template-detail` 走 **jdcloud UAS**（`uas_token_*` 挂 `.jdcloud.com`，独立登录态存 `es.tpaas.jd.com`，`iramcli jes login` 一次登两套并抓全域 cookie，`x-csrf-token` 从 `csrfToken` cookie 自动取）→ `es.tpaas.jd.com/openApi/es/...`（结果在 `result`，失效返 HTTP 400 "uas not found"）。同一域两套登录态互不干扰。
 - `pmp/`：行云 PMP；复用行云 SSO（cookie 存 `xingyun.jd.com` 键下），3 个 host + 3 个 `appId`（jacp / pmp / jacp-worktime），`appId` 头决定子服务网关鉴权。含 list/create/edit/delete/assign/fill/worktime/audit 等读写命令。
 - `logbook/`：DongMonitor 日志查询；`dongmonitor.jd.com/api` + `x-proxy-opts` 头让前端网关转发内网服务；OIDC 换态（`establishGatewaySession`）拿 `ssa.origin-gateway` 会话；`pin` 头需 erp（登录时 `evalOnCapture` 读页面 Vuex 存起来）。
 - `browser/`：浏览器自动化；经 `lib/browser-bridge.js` 与 dom-pointer 扩展通信（navigate/click/screenshot/evaluate/network 抓包等），扩展是 MV3 service worker 会被回收，桥接层对"扩展未连上"类错误做指数退避重试。
