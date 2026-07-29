@@ -136,17 +136,17 @@ export default class BrowserActionRunner {
             return { detached: tabId };
           case 'network-get': {
             const { body, base64 } = await this.netCapture.getBody(tabId, a.reqId);
-            const result: any = { body, base64 };
+            const netResult: any = { body, base64 };
             // 请求体：已内联则透传，否则未内联时经 CDP 补拉
             if (a.requestBody) {
-              result.requestBody = a.requestBody;
+              netResult.requestBody = a.requestBody;
             } else if (a.needRequestBody) {
               try {
                 const { requestBody } = await this.netCapture.getRequestBody(tabId, a.reqId);
-                if (requestBody) result.requestBody = requestBody;
+                if (requestBody) netResult.requestBody = requestBody;
               } catch (_) { /* 无请求体或不可取，忽略 */ }
             }
-            return result;
+            return netResult;
           }
           default: throw new Error(`unknown-action: ${cmd.action}`);
         }

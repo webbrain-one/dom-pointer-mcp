@@ -1,9 +1,6 @@
 <img width="1440" height="480" alt="DOM Pointer MCP banner" src="https://github.com/user-attachments/assets/a36d2666-e848-4a80-97b3-466897b244f7" />
 
 [![CI](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml)
-[![Release](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml)
-[![npm version](https://img.shields.io/npm/v/@dom-pointer/server?label=Server)](https://www.npmjs.com/package/@dom-pointer/server)
-[![Chrome Extension](https://img.shields.io/github/package-json/v/lizhenhua.81/dom-pointer?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](http://coding.jd.com/lizhenhua.81/dom-pointer/releases)
 [![License: MIT](https://img.shields.io/github/license/lizhenhua.81/dom-pointer?label=License)](http://coding.jd.com/lizhenhua.81/dom-pointer/blob/main/LICENSE)
 
 **Languages**: [简体中文](./README.md) · **English**
@@ -72,10 +69,16 @@ Download and install from the latest GitHub Release:
 
 ### 2. Configure AI Tools
 
+First install globally (internal registry; both `iramcli` and `dom-pointer` commands are included):
+
+```bash
+npm install -g @jd/iramcli --registry http://registry.m.jd.com
+```
+
 Run the `config` command to install the MCP server + Skill + optional slash command for your AI tools:
 
 ```bash
-npx -y @dom-pointer/server config
+dom-pointer config
 ```
 
 You'll be walked through:
@@ -83,51 +86,33 @@ You'll be walked through:
 1. **Action** — Install or Uninstall
 2. **Agents** — checkbox-pick any combination of: Claude Code, Cursor, Windsurf, Codex, Opencode, JoyCode, Other Agent (generic)
 3. **Scope** — `user` (global) or `project` (current directory only)
-4. **Launch mode** — `npx` (always fetch latest from registry) or `global` (use locally installed binary, works offline)
-5. **Slash command?** — whether to also install the `/pointed` slash command
+4. **Slash command?** — whether to also install the `/pointed` slash command
 
 Each agent reports `installed` / `degraded` / `skipped` / `failed` per artifact so you can see exactly what landed where.
 
-> **💡 Language:** The config UI defaults to Chinese. Add `--lang en` for English, e.g. `npx -y @dom-pointer/server config --lang en`.
+> **💡 Language:** The config UI defaults to Chinese. Add `--lang en` for English, e.g. `dom-pointer config --lang en`.
 
 <details>
 <summary>Non-interactive (scripts, CI)</summary>
 
 ```bash
 # Install a single tool
-npx -y @dom-pointer/server config claude       # or cursor, windsurf, codex, opencode, joycode, generic
-npx -y @dom-pointer/server config claude --scope project
-
-# Use globally installed binary (no registry fetch, works offline)
-npx -y @dom-pointer/server config claude --scope user --global
+dom-pointer config claude       # or cursor, windsurf, codex, opencode, joycode, generic
+dom-pointer config claude --scope project
 
 # Uninstall
-npx -y @dom-pointer/server config --uninstall            # interactive uninstall
-npx -y @dom-pointer/server config --uninstall claude     # one tool
-npx -y @dom-pointer/server config --uninstall claude --scope project
+dom-pointer config --uninstall            # interactive uninstall
+dom-pointer config --uninstall claude     # one tool
+dom-pointer config --uninstall claude --scope project
 ```
 
 </details>
 
-<details>
-<summary>Global install mode (recommended for private registries / offline environments)</summary>
+To upgrade (updates both the CLI and the MCP):
 
 ```bash
-# 1. Install globally (one-time)
-npm install -g @dom-pointer/server
-
-# 2. Configure with global mode
-dom-pointer config --global
-# or non-interactive
-dom-pointer config claude --scope user --global
+npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com
 ```
-
-To upgrade:
-```bash
-npm update -g @dom-pointer/server
-```
-
-</details>
 
 After configuration, **restart your coding tool** to load the configuration.
 
@@ -218,15 +203,15 @@ Component extraction runs in the page's MAIN world (so it can read React Fiber /
 
 ### Extension Not Connecting
 
-1. Make sure MCP server is running: `npx -y @dom-pointer/server@latest start`
+1. Make sure MCP server is running: `dom-pointer start`
 2. Check browser console for WebSocket errors
 3. Verify port 7007 is not blocked by firewall
 
 ### MCP Tools Not Available
 
 1. Restart your AI assistant after installing
-2. Re-run `npx -y @dom-pointer/server config` and confirm your tool shows `installed` for MCP and Skill
-3. Verify server is running: `npx -y @dom-pointer/server@latest start`
+2. Re-run `dom-pointer config` and confirm your tool shows `installed` for MCP and Skill
+3. Verify server is running: `dom-pointer start`
 
 ### Popup Says "Server unreachable"
 
@@ -261,16 +246,6 @@ MIT License - see LICENSE file for details
 ## 🤝 Contributing
 
 We welcome contributions! Please see our [CONTRIBUTING.md](./CONTRIBUTING.md) guide for development setup and guidelines.
-
----
-
-## 🙏 Credits
-
-DOM Pointer MCP is a fork of [MCP Pointer](https://github.com/etsd-tech/mcp-pointer) by [Elie](https://github.com/Eliethesaiyan). Huge thanks to the original author — this project would not exist without their work.
-
----
-
-*Inspired by tools like [Click-to-Component](https://github.com/ericclemmons/click-to-component) for component development workflows.*
 
 ---
 

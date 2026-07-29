@@ -61,7 +61,7 @@ git push origin v0.1.0
 
 ```
 packages/
-├── server/              # @dom-pointer/server —— MCP Server（TypeScript）
+├── server/              # @jd/iram-dom-pointer-server —— MCP Server（TypeScript）
 │   ├── src/
 │   │   ├── start.ts                 # 服务入口
 │   │   ├── cli.ts                   # 命令行入口（commander）
@@ -472,73 +472,7 @@ UI 改动请贴截图
 
 ## 📋 发布流程
 
-本项目使用 **Changesets** 做自动化版本与发布。贡献者添加 changeset 描述变更，维护者通过自动化 PR 管理发布。
-
-### 使用 Changesets
-
-每次变更需要触发发布时，添加 changeset：
-
-```bash
-pnpm changeset
-```
-
-会提示你：
-
-1. **选择需要更新的包**
-2. **选择版本类型**（patch/minor/major）
-3. **写变更摘要**
-
-例：
-```
-🦋  Which packages would you like to include?
-◉ @dom-pointer/server
-◉ @jd/iram-dom-pointer-shared
-◯ @jd/iram-dom-pointer-extension
-
-🦋  Which packages should have a major bump?
-◯ @dom-pointer/server
-◯ @jd/iram-dom-pointer-shared
-
-🦋  Which packages should have a minor bump?
-◉ @dom-pointer/server
-◯ @jd/iram-dom-pointer-shared
-
-🦋  Please enter a summary for this change
-Added WebSocket connection retry logic with exponential backoff
-```
-
-### 版本类型
-
-- **Patch**（0.1.0 → 0.1.1）：bug fix、小改进
-- **Minor**（0.1.0 → 0.2.0）：新功能，向后兼容
-- **Major**（0.1.0 → 1.0.0）：破坏性变更
-
-### 发布动作
-
-**仅限维护者：**
-
-1. **检查 `.changeset/` 里的 pending changeset**
-2. **push 到 main** —— GitHub Actions 会创建 "Version Packages" PR
-3. **review Version PR** —— 检查版本号 + changelog
-4. **合并 Version PR** —— 自动发布
-
-自动化流程会：
-
-- 打 git tag（例如 `@dom-pointer/server@0.3.1`）
-- 带 provenance 发布到 npm
-- 创建 GitHub release 与 changelog
-- 处理 monorepo 版本
-
-### 发布流程图
-
-```mermaid
-graph LR
-    A[Add Changeset] --> B[Push to Main]
-    B --> C[Version PR Created]
-    C --> D[Review & Merge PR]
-    D --> E[Auto Publish to npm]
-    E --> F[Git Tags & GitHub Releases]
-```
+本项目内网使用，只发布一个自包含单包 `@jd/iramcli`（`packages/cli`），由维护者在本地 `npm publish` 到内网 registry。完整步骤见 [RELEASING.md](./RELEASING.md)。
 
 ## 🎯 贡献方向
 

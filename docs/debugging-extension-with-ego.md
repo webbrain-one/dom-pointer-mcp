@@ -36,9 +36,9 @@ ego-lite profile 路径：`~/Library/Application Support/Citro Labs/ego lite/Pro
 ```bash
 cd ~/jd_tech/dom-pointer
 pnpm install                                        # 首次；node_modules 缺失会 tsc: command not found
-pnpm --filter @dom-pointer/server build         # esbuild → dist/cli.cjs
+pnpm --filter @jd/iram-dom-pointer-server build         # esbuild → dist/cli.cjs
 pnpm --filter @jd/iram-dom-pointer-extension build # esbuild → dist/*
-pnpm --filter @dom-pointer/server test          # jest
+pnpm --filter @jd/iram-dom-pointer-server test          # jest
 ```
 
 注意：`pnpm typecheck` 会因 shared 包的 project-reference（TS6305）和历史 implicit-any 报错，

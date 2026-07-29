@@ -10,7 +10,7 @@
 
 | 包 | 产物路径 | 说明 |
 | --- | --- | --- |
-| `@dom-pointer/server` | `packages/server/dist/cli.cjs` | 独立的 Node CLI（已 bundle 全部依赖） |
+| `@jd/iram-dom-pointer-server` | `packages/server/dist/cli.cjs` | 独立的 Node CLI（已 bundle 全部依赖） |
 | `@jd/iram-dom-pointer-extension` | `packages/chrome-extension/dist/` | Chrome unpacked extension 目录 |
 
 两端通过 WebSocket（默认端口 `7007`）通信，必须先启动 server，扩展才能连上。

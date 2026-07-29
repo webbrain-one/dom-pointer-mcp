@@ -1,75 +1,64 @@
 # 发布流程
 
-本项目使用 [changesets](https://github.com/changesets/changesets) 管理版本和发布。
+本项目内网使用，只发布**一个自包含单包** `@jd/iramcli`（`packages/cli`）到内网 registry `http://registry.m.jd.com`。
 
-## 包发布方式
+## 打包结构
 
-| 包 | 发布目标 |
-|----|----------|
-| `@dom-pointer/server` | npm |
-| `@jd/iram-dom-pointer-extension` | GitHub Release (zip 附件) |
+`@jd/iramcli` 通过 `packages/cli/scripts/bundle.sh` 把三样东西打平进 `vendor/`，成为无 workspace 依赖的自包含单包：
 
-## 完整发布步骤
+| 内容 | 来源 | vendor 路径 |
+|------|------|-------------|
+| iramcli 核心（零依赖 CJS） | `packages/iram-cli-core`（bin/lib/commands） | `vendor/cli-core/` |
+| dom-pointer MCP server | `packages/server/dist` | `vendor/dom-pointer/dist` |
+| Chrome 扩展 | `packages/server/extension` | `vendor/dom-pointer/extension` |
 
-### 1. 创建修复/功能分支
+装完后暴露两个命令：`iramcli`（原子 CLI）与 `dom-pointer`（MCP server）。
 
-```bash
-git checkout -b <type>/<description> origin/main
-```
+其余包（`@jd/iram-dom-pointer-server` / `-extension` / `-shared`、`@jd/iram-cli-core`）均为 `private`，不单独发布。
 
-### 2. 编写 changeset
+## 发布步骤
 
-在 `.changeset/` 下创建文件，声明受影响的包和版本级别：
+### 1. bump 版本
 
-```markdown
----
-"@jd/iram-dom-pointer-extension": patch
----
+手动修改 `packages/cli/package.json` 的 `version`（patch / minor / major，视改动而定）。
 
-修复描述
-```
+如涉及 iramcli 核心改动，同步更新 `packages/iram-cli-core/build-info.json` 的 `version` / `commit` / `buildTime`。
 
-bump 级别：`patch`（修复）、`minor`（新功能）、`major`（破坏性变更）。
+### 2. 全量构建
 
-### 3. 提交并创建 PR
+在仓库根执行：
 
 ```bash
-git add .
-git commit -m "fix(scope): 描述"
-git push -u origin <branch>
-gh pr create --title "..." --body "..."
+pnpm build
 ```
 
-### 4. 合并 PR
+依次构建 shared → extension → server，产出 `packages/server/dist` 与 `packages/server/extension`，供 bundle 打平。
 
-CI 通过后 squash merge：
+> ⚠️ publish 前务必先完成本步。`prepack` 钩子会重跑 `bundle.sh` 从 `packages/server` 拷贝 dist/extension，若未先 build 会打进旧产物。
+
+### 3. 发布
+
+在 `packages/cli` 下：
 
 ```bash
-gh pr merge <number> --squash
+npm publish --registry http://registry.m.jd.com
 ```
 
-### 5. 合并 Version Packages PR
+`prepack` 钩子会自动执行 `bundle.sh` 重新生成 `vendor/`。
 
-合并到 main 后，changeset bot 会自动创建 **Version Packages** PR，内容包括：
-- 版本号 bump
-- CHANGELOG 更新
-- chrome-extension 的 manifest.json 版本同步
+> 本机默认 registry 是内网 `registry.m.jd.com`，publish 时显式带 `--registry http://registry.m.jd.com` 以防被临时切到公网。
 
-确认内容无误后合并：
+### 4. 提交版本变更
 
 ```bash
-gh pr merge <number> --squash
+git add packages/cli/package.json packages/iram-cli-core/build-info.json
+git commit -m "chore: 发布 @jd/iramcli x.y.z（说明本次发布内容）"
+git push
 ```
-
-### 6. 自动发布
-
-合并 Version Packages PR 后，CI 自动执行：
-- **server 版本变更** → 发布到 npm + 打包 chrome-extension zip 上传到 GitHub Release
-- **仅 chrome-extension 版本变更** → 独立检测步骤创建 tag 并上传 zip
 
 ## 注意事项
 
-- changeset 和 commit message 统一使用**中文**
-- 分支始终基于 `origin/main` 创建，避免 stale base
-- chrome-extension 是 `private: true` 包，changeset 的 `published` 输出不会反映其发布状态，由 CI 中的独立检测步骤处理
-- 发版前检查 README 是否需要同步更新
+- 提交前跑本地检查：`pnpm lint` → `pnpm typecheck` → `pnpm build` → `pnpm test`。
+- commit message、发版说明统一使用**中文**。
+- `@jd/iramcli` 的 `package.json` 的 `files` 只含 `bin` 与 `vendor`，发布时不能残留 `@jd/iram-*` workspace 依赖。
+- 发版前对照本次改动检查 `README.md`（dom-pointer 说明）与 `packages/iram-cli-core/README.md`（iramcli 说明）是否需同步。

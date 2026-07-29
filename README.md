@@ -1,9 +1,6 @@
 <img width="1774" height="887" alt="DOM-Pointer-MCP banner" src="https://github.com/user-attachments/assets/e948b838-7ee5-4a24-90d7-a2b733d82f75" />
 
 [![CI](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/ci.yml)
-[![Release](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml/badge.svg?branch=main)](http://coding.jd.com/lizhenhua.81/dom-pointer/actions/workflows/release.yml)
-[![npm version](https://img.shields.io/npm/v/@dom-pointer/server?label=Server)](https://www.npmjs.com/package/@dom-pointer/server)
-[![Chrome Extension](https://img.shields.io/github/package-json/v/lizhenhua.81/dom-pointer?filename=packages%2Fchrome-extension%2Fpackage.json&label=Chrome-Extension)](http://coding.jd.com/lizhenhua.81/dom-pointer/releases)
 [![License: MIT](https://img.shields.io/github/license/lizhenhua.81/dom-pointer?label=License)](http://coding.jd.com/lizhenhua.81/dom-pointer/blob/main/LICENSE)
 
 **Languages**: **简体中文** · [English](./README.en.md)
@@ -77,10 +74,16 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 
 ### 2. 配置 AI 工具
 
+先全局安装（内网 registry，`iramcli` 与 `dom-pointer` 两命令齐备）：
+
+```bash
+npm install -g @jd/iramcli --registry http://registry.m.jd.com
+```
+
 运行 `config` 命令，一键为你的 AI 工具安装 MCP server + Skill + 可选的slash命令：
 
 ```bash
-npx -y @dom-pointer/server config
+dom-pointer config
 ```
 
 会依次问你：
@@ -88,51 +91,33 @@ npx -y @dom-pointer/server config
 1. **Action** —— Install 还是 Uninstall
 2. **Agents** —— 多选：Claude Code、Cursor、Windsurf、Codex、Opencode、JoyCode、其他 Agent（通用配置）
 3. **Scope** —— `user`（全局）或 `project`（仅当前目录）
-4. **启动方式** —— `npx`（每次从 registry 获取最新）或 `global`（使用本地已安装的 bin，离线可用）
-5. **Slash command?** —— 是否同时安装 `/pointed` slash命令
+4. **Slash command?** —— 是否同时安装 `/pointed` slash命令
 
 每个 agent 会按 `installed` / `degraded` / `skipped` / `failed` 分项报告结果。
 
-> **💡 切换为英文界面：** 加 `--lang en` 即可，如 `npx -y @dom-pointer/server config --lang en`。
+> **💡 切换为英文界面：** 加 `--lang en` 即可，如 `dom-pointer config --lang en`。
 
 <details>
 <summary>非交互式（脚本 / CI）</summary>
 
 ```bash
 # 安装单个 agent
-npx -y @dom-pointer/server config claude       # 也支持 cursor / windsurf / codex / opencode / joycode / generic
-npx -y @dom-pointer/server config claude --scope project
-
-# 使用全局安装的 bin（不走 npx fetch，离线可用）
-npx -y @dom-pointer/server config claude --scope user --global
+dom-pointer config claude       # 也支持 cursor / windsurf / codex / opencode / joycode / generic
+dom-pointer config claude --scope project
 
 # 卸载
-npx -y @dom-pointer/server config --uninstall            # 交互式卸载
-npx -y @dom-pointer/server config --uninstall claude     # 单个 agent
-npx -y @dom-pointer/server config --uninstall claude --scope project
+dom-pointer config --uninstall            # 交互式卸载
+dom-pointer config --uninstall claude     # 单个 agent
+dom-pointer config --uninstall claude --scope project
 ```
 
 </details>
 
-<details>
-<summary>全局安装模式（推荐私服 / 离线环境）</summary>
+升级（同时更新 CLI 与 MCP）：
 
 ```bash
-# 1. 全局安装（仅需一次）
-npm install -g @dom-pointer/server
-
-# 2. 配置时选择 global 模式
-dom-pointer config --global
-# 或非交互式
-dom-pointer config claude --scope user --global
+npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com
 ```
-
-升级时只需：
-```bash
-npm update -g @dom-pointer/server
-```
-
-</details>
 
 配置完成后，**重启 AI 工具** 让配置生效。
 
@@ -223,15 +208,15 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 
 ### 扩展连不上
 
-1. 确认 MCP server 已启动：`npx -y @dom-pointer/server@latest start`
+1. 确认 MCP server 已启动：`dom-pointer start`
 2. 查看浏览器控制台的 WebSocket 报错
 3. 确认 7007 端口没有被防火墙拦截
 
 ### AI 工具看不到 MCP 工具
 
 1. 配置后重启 AI 工具
-2. 再跑一次 `npx -y @dom-pointer/server config`，确认你的工具同时显示 MCP 和 Skill 为 `installed`
-3. 确认 server 在跑：`npx -y @dom-pointer/server@latest start`
+2. 再跑一次 `dom-pointer config`，确认你的工具同时显示 MCP 和 Skill 为 `installed`
+3. 确认 server 在跑：`dom-pointer start`
 
 ### 弹窗显示 "Server unreachable"
 
@@ -258,9 +243,7 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 ### 3. **更多 AI 工具支持**
    - 跟进新出现的 MCP-compatible AI 工具
    - 探索非 MCP 协议的集成方式
-## 💰 感谢打赏
 
-<img width="223" height="304" alt="微信收款码" src="https://github.com/user-attachments/assets/42927b8f-7f05-4d32-a509-d2f2494a2e9d" /><img width="216" height="323" alt="支付宝收款码" src="https://github.com/user-attachments/assets/e5153e4d-3c19-4a76-b9f0-b8e9e6d65ef2" />
 ## 📝 许可证
 
 MIT License —— 详见 LICENSE 文件

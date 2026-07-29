@@ -10,14 +10,9 @@
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "test": "pnpm -r --filter='./packages/*' run --if-present test",
     "typecheck": "tsc --noEmit",
-    "changeset": "changeset",
-    "version": "changeset version",
-    "release": "changeset publish",
-    "release:prepare": "bash scripts/release.sh",
     "claude:mcp:debug": "bash scripts/install-claude-user-debug-mcp.sh"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.27.9",
     "@types/node": "catalog:",
     "@typescript-eslint/eslint-plugin": "catalog:",
     "@typescript-eslint/parser": "catalog:",
