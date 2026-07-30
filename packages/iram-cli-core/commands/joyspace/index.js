@@ -10,6 +10,7 @@ const CMDS = {
   list: require('./list').run,
   view: require('./view').run,
   create: require('./create').run,
+  write: require('./write').run,
   upload: require('./upload').run,
   export: require('./export').run,
   delete: require('./delete').run,
@@ -66,6 +67,15 @@ async function run(argv) {
         { usage: 'search <query> [--scope auto|related|all|team] [--team <name>] [--type doc] [--time week] [--limit 20]', desc: '搜索文档' },
         { usage: 'template [<分类|recent|recommend>] | template use <模板名> [--title 标题]', desc: '模板浏览/套用' },
         { usage: `create <type> [--title t] [--space <teamId|url>] [--folder-id <id>]`, desc: `新建内容。type: ${VALID_TYPES.join(' / ')}` },
+        {
+          usage: 'write <doc-id> (--content <md> | --file <path>) [--position end|start|<index>]',
+          desc: '把 markdown 正文写入协作文档（经浏览器扩展注入 Slate，需浏览器已登录 JoySpace）',
+          sub: [
+            '--content <md>   直接给 markdown（字面 \\n 会还原为换行）',
+            '--file <path>    从本地文件读 markdown',
+            '--position       end(默认,末尾) / start(标题后) / 数字(插到该块索引前)',
+          ],
+        },
         { usage: 'upload <file> [--title t] [--space <teamId|url>] [--folder-id <id>]', desc: '上传本地 Office 文档（Word/Excel/PPT）为 JoySpace 在线文档' },
         { usage: 'copy <doc-id>', desc: '复制文档副本' },
         { usage: 'move <src[,src2]> --target <folderId> [--type auto|page|folder] [--team-id <id>]', desc: '移动文档/文件夹' },
@@ -88,7 +98,7 @@ const meta = {
   core: ['list', 'search', 'view'],
   actions: {
     查询: ['list', 'view', 'search', 'export', 'star'],
-    写操作: ['create', 'delete', 'purge', 'copy', 'move', 'template', 'upload'],
+    写操作: ['create', 'write', 'delete', 'purge', 'copy', 'move', 'template', 'upload'],
   },
 };
 

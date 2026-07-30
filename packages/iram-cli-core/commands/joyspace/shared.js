@@ -130,7 +130,7 @@ async function exportSheetBuffer(cookieRef, allowLogin, docId, title) {
   const focusHeaders = { 'focus-token': token, 'focus-team-id': teamId, 'focus-client': 'WEB' };
   const trig = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v2/sm/export', { method: 'POST', headers: focusHeaders, body: { fileId: docId, title: title || docId, exportType: '' } }));
   if (!trig || trig.status !== 'success' || !(trig.data && trig.data.taskId)) {
-    const e = new Error('导出触发失败：' + ((trig && trig.errMsg) || JSON.stringify(trig)) + '（仅表格类文档可导出，协作文档正文请用 MCP）');
+    const e = new Error('导出触发失败：' + ((trig && trig.errMsg) || JSON.stringify(trig)) + '（仅表格类文档可导出；协作文档正文用 view 读、write 写）');
     e.errorType = 'network';
     throw e;
   }
@@ -400,6 +400,115 @@ async function fetchDocImages(tabId, outDir) {
   return saved;
 }
 
+// ===== 浏览器写正文（经 dom-pointer 扩展 CDP）=====
+// JoySpace 协作文档正文走 WebSocket OT 协同 + Slate 受控编辑器，无纯 REST 写入接口。
+// 但从客户端 Slate 实例（React Fiber memoizedProps.editor）下手，直接 apply insert_node
+// 改数据模型，OT 会自动把改动同步到协同后端 —— 真机验证过（改动能从服务端 API 读回）。
+//
+// 关键健壮性技巧（真机验证踩坑得来）：
+//   1) tabId 不稳定：文档页加载/后台刷新会让扩展记录的 tabId 失效 → 不缓存 tabId，
+//      newtab 拿到后立即用；失效时靠 sendCommand 自身的重试兜底。
+//   2) 编辑器渲染抖动：页面在“有编辑器/空窗”之间抖动 → 把等待轮询放进注入的 JS 里
+//      （页面内 setTimeout 循环找 editor），而不是靠外层多次 evaluate。
+
+// 在目标文档打开 tab、页面内轮询拿到 Slate 实例、把 slateNodes 插入到 position。
+// position: 'end'（默认，末尾）/ 'start'（标题后）/ 数字（插入到该块索引前，>=1）。
+// 返回 { tabId, before, after }。
+async function openDocAndInsertNodes(docId, slateNodes, position) {
+  const url = `https://joyspace.jd.com/pages/${encodeURIComponent(docId)}`;
+  const tab = await sendCommand('newtab', { args: { url } });
+  const tabId = tab && tab.id;
+  if (typeof tabId !== 'number') {
+    const e = new Error('打开文档失败：无法创建浏览器标签（dom-pointer 扩展是否已开启？）');
+    e.errorType = 'network';
+    throw e;
+  }
+
+  const nodesJson = JSON.stringify(slateNodes);
+  const posJson = JSON.stringify(position == null ? 'end' : String(position));
+  // 单次 evaluate：内部轮询等 editor 就绪（最多 ~20s），再遍历 fiber 拿 Slate 实例、
+  // 按 position 计算插入点、逐个 apply insert_node。全程在页面内完成，规避 tabId 抖动。
+  const expr = `(async () => {    function findEditor() {
+      var sels = ['.sl-editor-container .slate-editor', '.slate-editor', '[data-slate-editor=true]'];
+      for (var s = 0; s < sels.length; s++) {
+        var nodes = document.querySelectorAll(sels[s]);
+        for (var n = 0; n < nodes.length; n++) {
+          var el = nodes[n];
+          var fk = Object.keys(el).find(function(k){return k.indexOf('__reactFiber')===0||k.indexOf('__reactInternalInstance')===0;});
+          if (!fk) continue;
+          var fiber = el[fk];
+          for (var i = 0; i < 60 && fiber; i++) {
+            if (fiber.memoizedProps && fiber.memoizedProps.editor && fiber.memoizedProps.editor.children) return fiber.memoizedProps.editor;
+            fiber = fiber.return;
+          }
+        }
+      }
+      return null;
+    }
+    if (/login|sso|authme/i.test(location.href)) return JSON.stringify({ ok:false, reason:'not-logged-in' });
+    var ed = null;
+    for (var t = 0; t < 40; t++) { ed = findEditor(); if (ed) break; await new Promise(function(r){setTimeout(r,500);}); }
+    if (!ed) return JSON.stringify({ ok:false, reason:'editor-not-ready' });
+    if (typeof ed.apply !== 'function') return JSON.stringify({ ok:false, reason:'no-apply' });
+    var nodes = ${nodesJson};
+    var pos = ${posJson};
+    var total = ed.children.length;
+    var insertAt;
+    if (pos === 'start') insertAt = Math.min(1, total);
+    else if (pos === 'end') insertAt = total;
+    else { var p = parseInt(pos, 10); insertAt = isNaN(p) ? total : Math.max(1, Math.min(p, total)); }
+    try {
+      for (var k = 0; k < nodes.length; k++) ed.apply({ type:'insert_node', path:[insertAt + k], node: nodes[k] });
+    } catch (e) { return JSON.stringify({ ok:false, reason:'apply-failed: ' + e.message }); }
+    return JSON.stringify({ ok:true, before: total, after: ed.children.length });
+  })()`;
+
+  // 文档页初次加载会有 1-2 次导航（登录态刷新 / SPA 路由），会销毁 evaluate 的执行上下文
+  // （报 "Execution context was destroyed"）。故：先等页面稳定，再对“上下文销毁/无返回”重试。
+  // apply insert_node 非幂等，但重试仅发生在“上下文销毁 → 注入根本没执行成功”时，安全。
+  async function runInject() {
+    const raw = await sendCommand('evaluate', { tabId, args: { expression: expr } });
+    try { return JSON.parse(raw); } catch (_) { return null; }
+  }
+
+  await sleep(2500);
+  let result = null;
+  let lastReason = '';
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    try {
+      result = await runInject();
+    } catch (e) {
+      // 上下文销毁属可重试（注入未落地）；其它 evaluate 错误直接抛。
+      if (/context was destroyed|context destroyed|no tab with given id/i.test(e.message || '')) {
+        lastReason = e.message;
+        await sleep(1500);
+        continue;
+      }
+      e.tabId = tabId;
+      throw e;
+    }
+    if (result && result.ok) return { tabId, before: result.before, after: result.after };
+    // 页面还在刷新时可能返回 null 或 editor-not-ready，短等再试
+    if (!result || result.reason === 'editor-not-ready') {
+      lastReason = (result && result.reason) || '无返回';
+      await sleep(1500);
+      continue;
+    }
+    break; // not-logged-in / no-apply / apply-failed 等确定性失败，不重试
+  }
+
+  const reasonMap = {
+    'not-logged-in': '浏览器未登录 JoySpace（请在扩展所在浏览器手动登录一次）',
+    'editor-not-ready': '编辑器多次尝试仍未就绪（可能无权限编辑、非文档类型或加载失败）',
+    'no-apply': '未拿到可写的 Slate 编辑器实例',
+  };
+  const reason = result ? result.reason : (lastReason || '注入无返回');
+  const e = new Error(reasonMap[reason] || `注入失败：${reason}`);
+  e.errorType = 'network';
+  e.tabId = tabId;
+  throw e;
+}
+
 // ===== 输出辅助 =====
 function emitRows(asJson, { columns, rows }) {
   if (asJson) {
@@ -460,6 +569,7 @@ module.exports = {
   SLATE_SELECTOR,
   cleanSlateText,
   openDocAndReadText,
+  openDocAndInsertNodes,
   fetchDocImages,
   sendCommand,
   emitRows,

@@ -410,6 +410,43 @@ except Exception: print('')")
   # 4. view 自建文档
   [ -n "$DOC_A" ] && demo_run "④ 读取自建文档元数据" $JDT joyspace view "$DOC_A" --meta-only
 
+  # 4.5 write 写入 markdown 正文（经浏览器扩展注入 Slate，需扩展连上 + 浏览器已登录 JoySpace）
+  if [ -n "$DOC_A" ]; then
+    c_sub "④½ 写入 markdown 正文（write，经 dom-pointer 扩展）"
+    if $JDT browser status 2>&1 | grep -i 'error\|错误\|未连' >/dev/null; then
+      c_note "dom-pointer 扩展未连上，write 仅列命令（扩展开启且浏览器已登录 JoySpace 后可执行）"
+      demo_list "$JDT joyspace write $DOC_A --content \"# 标题\\n正文 **加粗**\\n\\n- 列表项\""
+    else
+      local MD_FILE="$HOME/.iramcli/tmp/demo-joyspace-write.md"
+      mkdir -p "$(dirname "$MD_FILE")"
+      cat > "$MD_FILE" <<'MD'
+# 演示：markdown 正文写入
+
+这是通过 `iramcli joyspace write` 写入的正文，支持 **加粗**、*斜体*、`行内代码`。
+
+## 功能清单
+
+- 标题 / 段落 / 列表
+- 表格 / 代码块 / 引用
+
+| 能力 | 状态 |
+|------|------|
+| 标题 | ok |
+| 表格 | ok |
+
+```js
+const hello = 'joyspace';
+```
+
+> 引用块也支持
+MD
+      demo_run "写入 markdown 正文（末尾追加）" $JDT joyspace write "$DOC_A" --file "$MD_FILE"
+      sleep 2
+      demo_run "读回正文验证写入效果"           $JDT joyspace view "$DOC_A"
+      rm -f "$MD_FILE" 2>/dev/null
+    fi
+  fi
+
   # 5. star 收藏再取消
   if [ -n "$DOC_A" ]; then
     demo_run "⑤ 收藏文档"     $JDT joyspace star "$DOC_A" --action add

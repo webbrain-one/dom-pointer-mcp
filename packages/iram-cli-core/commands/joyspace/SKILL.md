@@ -18,9 +18,10 @@ description: 用 iramcli 操作 JoySpace 云文档（joyspace.jd.com）——搜
 
 ## 能力边界（必读）
 
-- **协作文档正文读不到**：文档正文走 WebSocket OT 协同协议，纯 CLI 拿不到完整正文。`view` 只返回**元数据**（标题/类型/作者/时间/team_id/url）。**要读完整正文，请用 joytest MCP 的 `joyspace_get_doc` / `joyspace_read`。**
+- **协作文档正文读取**：正文走 WebSocket OT 协同协议，纯 API 拿不到。`view` 对协作文档会经 **dom-pointer 浏览器扩展**抓渲染后的 Slate 正文（需扩展开启且浏览器已登录 JoySpace）；`--meta-only` 只读元数据。表格类文档 `view` 走 export 解析为行列。
+- **协作文档正文写入**：用 `write`（见写操作命令表）。同样经浏览器扩展——打开文档 → 拿 Slate 编辑器实例 → markdown 转 Slate 节点后 `apply insert_node`，OT 自动同步服务端。**无纯 REST 写正文接口**，故 `write` 依赖浏览器扩展 + 该浏览器已登录 JoySpace。
 - **表格可导出**：表格类文档用 `export` 导出 xlsx（协作文档正文不能这样导）。
-- **未迁移的 DOM 型命令**：rename / share / comment / mention / upload / edit / history / rollback / trash 依赖浏览器渲染或 UI 操作，iramcli **不提供**，需要时用 joytest MCP 或浏览器。
+- **未迁移的 DOM 型命令**：rename / share / comment / mention / history / rollback 依赖浏览器渲染或 UI 操作，iramcli **不提供**，需要时用 joytest MCP 或浏览器。
 - **`list recent` / `list created` 不支持**：依赖浏览器渲染，会报错。改用 `list spaces / space / folder / personal`，或 joytest MCP。
 
 ## 典型任务流程（Agent 必读）
@@ -29,8 +30,7 @@ description: 用 iramcli 操作 JoySpace 云文档（joyspace.jd.com）——搜
 
 ```bash
 iramcli joyspace search "X关键词" --json           # 1. 搜到文档，拿 url / page_id
-iramcli joyspace view <doc-url> --json             # 2. 查元数据（标题/作者/team_id）
-# 需要完整正文 → 用 joytest MCP joyspace_get_doc；表格 → iramcli joyspace export
+iramcli joyspace view <doc-url> --json             # 2. 读正文（协作文档经浏览器抓 Slate 正文；表格类导出解析为行列）
 ```
 
 ### "用周报模板建一篇文档"
@@ -40,6 +40,17 @@ iramcli joyspace template --json                        # 1. 列模板分类（�
 iramcli joyspace template "周报" --json                 # 2. 浏览某分类下模板
 iramcli joyspace template use "周报模板" --title "本周周报" --json   # 3. 用模板创建，返回新文档 url
 ```
+
+### "新建一篇文档并写入 markdown 正文"（需浏览器扩展 + 已登录 JoySpace）
+
+```bash
+iramcli joyspace create doc --title "本周总结" --json           # 1. 建空文档，拿 id/url
+iramcli joyspace write <doc-id> --file summary.md --json        # 2. 灌入 markdown 正文（末尾追加）
+# 或直接给内容（命令行里字面 \n 会还原为换行）：
+iramcli joyspace write <doc-id> --content "# 标题\n正文 **加粗**\n\n- 列表项" --json
+```
+
+> `write` 支持标题/段落/列表(含任务/嵌套)/引用/代码块/表格/分割线/行内(粗斜删码链接)。`--position` 控制插入点：`end`(默认末尾) / `start`(标题后) / 数字(插到该块索引前)。经 dom-pointer 扩展驱动浏览器写入，**该浏览器需已登录 JoySpace**。
 
 ### "把这几篇文档整理到某个文件夹"
 
@@ -81,7 +92,7 @@ iramcli joyspace delete <doc-url> --execute --json  # 2. 执行（移入回收�
 | `list space --space-id <teamId\|url> [--folder-id <id>] [--limit <n>]` | 列团队空间/文件夹内容 |
 | `list folder --folder-id <id\|url> [--limit <n>]` | 列指定文件夹内容 |
 | `list personal [--limit <n>]` | 列个人空间文档 |
-| `view <doc-id>` | 文档**元数据**（正文请用 MCP `joyspace_get_doc`） |
+| `view <doc-id> [--images] [--meta-only]` | 读文档：协作文档经浏览器抓 Slate 正文，表格类导出解析为行列；`--meta-only` 只读元数据 |
 | `search <query> [--scope auto\|related\|all\|team] [--team <name\|id>] [--type <t>] [--time <r>] [--filter <f>] [--limit <n>]` | 全局搜索文档 |
 | `template [<分类\|分类/子类\|recent\|recommend>] [--limit <n>]` | 浏览模板分类/子类/最近/推荐 |
 | `template use <模板名\|ID> [--title <标题>]` | 用模板创建文档 |
@@ -93,6 +104,7 @@ iramcli joyspace delete <doc-url> --execute --json  # 2. 执行（移入回收�
 | 命令 | 用途 |
 |------|------|
 | `create <type> [--title <t>] [--space <teamId\|url>] [--folder-id <id>]` | 新建内容（不传 space 落个人空间） |
+| `write <doc-id> (--content <md>\|--file <path>) [--position end\|start\|<index>]` | 把 markdown 正文写入协作文档（经浏览器扩展，需浏览器已登录 JoySpace） |
 | `copy <doc-id>` | 复制文档副本，返回 copy_url |
 | `move <src[,src2]> --target <folderId> [--type auto\|page\|folder] [--team-id <id>]` | 移动到目标文件夹（默认自动检测类型与 teamId） |
 | `star <doc-id> [--action toggle\|add\|remove]` | 收藏/取消收藏（默认 toggle） |
