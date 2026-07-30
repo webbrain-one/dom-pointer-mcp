@@ -69,7 +69,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 本项目内网使用，只发布**一个自包含单包** `@jd/iramcli`（`packages/cli`）到内网 registry `http://registry.m.jd.com`。该包通过 `scripts/bundle.sh` 把三样东西打平进 `vendor/`：iramcli 核心（`packages/iram-cli-core`）+ dom-pointer MCP server（`packages/server/dist`）+ Chrome 扩展（`packages/server/extension`），装完后 `iramcli` 与 `dom-pointer` 两个命令齐备。其余包（`@jd/iram-dom-pointer-server`/`-extension`/`-shared`、`@jd/iram-cli-core`）都是 `private`，不单独发布。
 
-### 版本号升级规则（语义化，唯一真源是 `packages/cli/package.json` 的 `version`）
+### 版本号升级规则（语义化，幅度以 `packages/cli/package.json` 的 `version` 为基准；实际 bump 时四处同改，见下方铁律）
 
 判断本次 bump 幅度（`MAJOR.MINOR.PATCH`）：
 
@@ -79,10 +79,18 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - 拿不准就往高一档报（宁可 MINOR 不 PATCH、宁可 MAJOR 不 MINOR），并在发布提交里说明理由。
 - 参考：删 auth 域并入 db（命令名变了）本应 MAJOR，但 0.x 阶段（`0.y.z`，尚未 1.0）按惯例可放宽为 MINOR——**1.0 之前 MINOR 允许含破坏性变更，1.0 之后严格遵守上面规则**。
 
+> **⚠️ 版本号铁律（必守）**：dom-pointer 的 server、扩展与发布包**必须版本号完全一致**——`iramcli version` 与 MCP 自报版本、扩展 manifest 三者不一致会导致 `check-update` 误判、用户装到"半新半旧"的包。因此 bump 时**四处一起改**，缺一不可：
+> - `packages/cli/package.json`（发布包版本，也是 build-info 真源）
+> - `packages/server/package.json`（server build 时经 `$npm_package_version` 内嵌为 `DOM_POINTER_VERSION`，即 MCP 自报版本）
+> - `packages/chrome-extension/package.json`
+> - `packages/chrome-extension/src/manifest.json`（由 `pnpm --filter @jd/iram-dom-pointer-extension run bump-manifest` 从其 package.json 同步，改完 package.json 必须跑这条）
+>
+> **校验已自动化**：`packages/cli` 的 `prepack` 会先跑 `scripts/check-versions.sh` 比对上述四处，不一致直接中止 `npm publish`（退出码 1）。可随时手动 `pnpm --filter @jd/iramcli run check-versions` 预检。**版本没改全，绝不允许发版。**
+
 **用户说"发布"时**，全自动执行、无需逐步确认，遇失败自行排查修复：
-1. 按上面规则 bump `packages/cli/package.json` 的 `version`（版本号唯一真源）。**无需手动改 build-info**——`iramcli version` 的 version/commit/buildTime 由 `bundle.sh` 在 `prepack` 时自动读 `packages/cli/package.json` 的 `version` + 当前 git 短哈希 + 构建时间生成到 `vendor/`。
+1. 按上面规则确定 bump 幅度，把版本同步到**上述四处**：先改 cli/server/chrome-extension 三个 `package.json` 到同一版本，再跑 `pnpm --filter @jd/iram-dom-pointer-extension run bump-manifest` 同步 manifest。**无需手动改 build-info**——`iramcli version` 的 version/commit/buildTime 由 `bundle.sh` 在 `prepack` 时自动读 `packages/cli/package.json` 的 `version` + 当前 git 短哈希 + 构建时间生成到 `vendor/`。
 2. 全量构建：仓库根 `pnpm build`（依次构建 shared → extension → server，产出 server/dist 与 server/extension，供 bundle 打平）。
-3. 在 `packages/cli` 下 `npm publish --registry http://registry.m.jd.com`。`prepack` 钩子会自动跑 `bundle.sh` 重新生成 `vendor/`，因此 publish 前务必先完成第 2 步的 `pnpm build`，否则 bundle 会打进旧 dist。
+3. 在 `packages/cli` 下 `npm publish --registry http://registry.m.jd.com`。`prepack` 钩子会先跑 `check-versions.sh`（版本不一致即中止），再跑 `bundle.sh` 重新生成 `vendor/`，因此 publish 前务必先完成第 2 步的 `pnpm build`，否则 bundle 会打进旧 dist。**注意 npm 不允许覆盖已发布版本**——若某版本号已被占用（哪怕内容有误），只能再 bump 一档重发。
 4. 提交版本变更并推送（commit message 用中文，说明本次发布内容与版本号变化）。
 
 **发版前检查 README**：对照本次改动确认 `README.md`（根，dom-pointer 说明）与 `packages/iram-cli-core/README.md`（iramcli 说明）是否需同步（新功能、配置项、使用方式）。

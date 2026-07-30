@@ -12,8 +12,9 @@
     "vendor"
   ],
   "scripts": {
+    "check-versions": "bash scripts/check-versions.sh",
     "bundle": "bash scripts/bundle.sh",
-    "prepack": "bash scripts/bundle.sh"
+    "prepack": "bash scripts/check-versions.sh && bash scripts/bundle.sh"
   },
   "engines": {
     "node": ">=20"
