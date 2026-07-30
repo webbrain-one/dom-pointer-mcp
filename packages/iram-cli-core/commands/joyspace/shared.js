@@ -154,6 +154,139 @@ async function exportSheetBuffer(cookieRef, allowLogin, docId, title) {
   return Buffer.from(await resp.arrayBuffer());
 }
 
+// ===== 上传（本地文件 → JoySpace 文档）=====
+// 链路（抓包实证）：
+//   1) POST /v3/web-files/init      {fileSize,fileName,mimeType} → {uploadId,partCount,partSize,partInfos[],pageType}
+//   2) PUT  <partInfos[i].uploadUrl> (headers 由 init 下发) 直传分片字节 → 响应头 X-Wps3-Info-Token
+//   3) POST /v3/web-files/complete  {uploadId,parts:[{partNumber,storeResponseInfos:[{name,value:token}]}]} → {fileId}
+//   4) POST /v2/pages               {title,pageType,partCount,uploadId,partSize,partInfos,
+//                                    storeResponseHeaderKeys:["X-Wps3-Info-Token"],folderId,teamId,pageId:"",relateFileId} → {id,editUrl}
+// pageType 由 init 服务端按文件类型下发，CLI 全程透传，无需本地映射。
+
+// JoySpace 上传入口仅接受 Office 文档（Word/Excel/PPT，新旧格式），
+// 上传后转为 WPS weboffice 在线文档。PDF/图片/纯文本走的是别的入口，此处不支持。
+const MIME_MAP = {
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xls': 'application/vnd.ms-excel',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.doc': 'application/msword',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.ppt': 'application/vnd.ms-powerpoint',
+};
+
+function guessMime(fileName) {
+  const ext = path.extname(fileName).toLowerCase();
+  return MIME_MAP[ext] || null;
+}
+
+const STORE_HEADER_KEY = 'X-Wps3-Info-Token';
+
+// 上传单个本地文件，返回 { id, title, editUrl, url, fileId }
+async function uploadFile(cookieRef, allowLogin, { filePath, teamId, folderId, title }) {
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    const e = new Error(`文件不存在或不是普通文件：${filePath}`);
+    e.errorType = 'args';
+    throw e;
+  }
+  const buf = fs.readFileSync(filePath);
+  const fileName = path.basename(filePath);
+  const mimeType = guessMime(fileName);
+  if (!mimeType) {
+    const e = new Error(`不支持的文件类型：${path.extname(fileName) || fileName}。JoySpace 上传仅支持 Office 文档（.doc/.docx/.xls/.xlsx/.ppt/.pptx）`);
+    e.errorType = 'args';
+    throw e;
+  }
+
+  // 1) init
+  const init = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v3/web-files/init', {
+    method: 'POST',
+    body: { fileSize: buf.length, fileName, mimeType },
+  }));
+  if (!init || init.status !== 'success' || !init.data || !init.data.uploadId) {
+    const msg = (init && (init.errMsg || init.error)) || JSON.stringify(init);
+    const e = new Error(`init 失败：${msg}（仅支持 Office 文档：.doc/.docx/.xls/.xlsx/.ppt/.pptx）`);
+    e.errorType = 'network';
+    throw e;
+  }
+  const { uploadId, partSize, partInfos } = init.data;
+  const pageType = init.data.pageType;
+  const partCount = init.data.partCount || (partInfos ? partInfos.length : 1);
+  if (!Array.isArray(partInfos) || partInfos.length === 0) {
+    const e = new Error('init 未返回分片上传地址（partInfos 为空）');
+    e.errorType = 'network';
+    throw e;
+  }
+
+  // 2) 逐分片 PUT 直传到对象存储；收集每片响应头的 X-Wps3-Info-Token
+  const parts = [];
+  for (const info of partInfos) {
+    const partNumber = info.partNumber;
+    const start = (partNumber - 1) * partSize;
+    const chunk = buf.subarray(start, Math.min(start + partSize, buf.length));
+    // eslint-disable-next-line no-await-in-loop
+    const resp = await fetch(info.uploadUrl, {
+      method: 'PUT',
+      headers: info.headers || {},
+      body: chunk,
+    });
+    if (!resp.ok) {
+      const e = new Error(`分片 ${partNumber} 上传失败（HTTP ${resp.status}）`);
+      e.errorType = 'network';
+      throw e;
+    }
+    const token = resp.headers.get(STORE_HEADER_KEY) || resp.headers.get(STORE_HEADER_KEY.toLowerCase());
+    if (!token) {
+      const e = new Error(`分片 ${partNumber} 未返回 ${STORE_HEADER_KEY} 响应头`);
+      e.errorType = 'network';
+      throw e;
+    }
+    parts.push({ partNumber, storeResponseInfos: [{ name: STORE_HEADER_KEY, value: token }] });
+  }
+
+  // 3) complete → fileId
+  const done = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v3/web-files/complete', {
+    method: 'POST',
+    body: { uploadId, parts },
+  }));
+  if (!done || done.status !== 'success' || !done.data || !done.data.fileId) {
+    const e = new Error('complete 失败：' + ((done && (done.errMsg || done.error)) || JSON.stringify(done)));
+    e.errorType = 'network';
+    throw e;
+  }
+  const fileId = done.data.fileId;
+
+  // 4) 建文档页并关联文件
+  const page = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v2/pages', {
+    method: 'POST',
+    body: {
+      title: title || fileName,
+      pageType,
+      partCount,
+      uploadId,
+      partSize,
+      partInfos,
+      storeResponseHeaderKeys: [STORE_HEADER_KEY],
+      folderId: folderId || 'root',
+      teamId: teamId || 'root',
+      pageId: '',
+      relateFileId: fileId,
+    },
+  }));
+  if (!page || page.status !== 'success' || !page.data || !page.data.id) {
+    const e = new Error('建文档页失败：' + ((page && (page.errMsg || page.error)) || JSON.stringify(page)));
+    e.errorType = 'network';
+    throw e;
+  }
+  const id = page.data.id;
+  return {
+    id,
+    fileId,
+    title: page.data.title || title || fileName,
+    editUrl: page.data.editUrl || '',
+    url: `https://joyspace.jd.com/pages/${id}`,
+  };
+}
+
 // ===== 参数前置 =====
 async function prep(argv, spec) {
   const parsed = parseArgs(argv, spec);
@@ -317,6 +450,8 @@ module.exports = {
   apiWithAuth,
   getFocusToken,
   exportSheetBuffer,
+  guessMime,
+  uploadFile,
   xlsx,
   prep,
   extractTeamId,

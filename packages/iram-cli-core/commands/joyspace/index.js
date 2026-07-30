@@ -10,6 +10,7 @@ const CMDS = {
   list: require('./list').run,
   view: require('./view').run,
   create: require('./create').run,
+  upload: require('./upload').run,
   export: require('./export').run,
   delete: require('./delete').run,
   purge: require('./purge').run,
@@ -65,6 +66,7 @@ async function run(argv) {
         { usage: 'search <query> [--scope auto|related|all|team] [--team <name>] [--type doc] [--time week] [--limit 20]', desc: '搜索文档' },
         { usage: 'template [<分类|recent|recommend>] | template use <模板名> [--title 标题]', desc: '模板浏览/套用' },
         { usage: `create <type> [--title t] [--space <teamId|url>] [--folder-id <id>]`, desc: `新建内容。type: ${VALID_TYPES.join(' / ')}` },
+        { usage: 'upload <file> [--title t] [--space <teamId|url>] [--folder-id <id>]', desc: '上传本地 Office 文档（Word/Excel/PPT）为 JoySpace 在线文档' },
         { usage: 'copy <doc-id>', desc: '复制文档副本' },
         { usage: 'move <src[,src2]> --target <folderId> [--type auto|page|folder] [--team-id <id>]', desc: '移动文档/文件夹' },
         { usage: 'star <doc-id> [--action toggle|add|remove]', desc: '收藏/取消收藏' },
@@ -86,7 +88,7 @@ const meta = {
   core: ['list', 'search', 'view'],
   actions: {
     查询: ['list', 'view', 'search', 'export', 'star'],
-    写操作: ['create', 'delete', 'purge', 'copy', 'move', 'template'],
+    写操作: ['create', 'delete', 'purge', 'copy', 'move', 'template', 'upload'],
   },
 };
 
