@@ -7,6 +7,7 @@ const http = require('../../lib/http');
 const auth = require('../../lib/auth');
 const output = require('../../lib/output');
 const config = require('../../lib/config');
+const xlsx = require('../../lib/xlsx');
 const { sendCommand } = require('../../lib/browser-bridge');
 
 // ===== JoySpace 平台常量 =====
@@ -121,6 +122,36 @@ async function getFocusToken(cookieRef, allowLogin) {
     throw e;
   }
   return { token, teamId };
+}
+
+// 触发表格导出 → 轮询 → 下载，返回 xlsx Buffer（不落盘）。view/export 共用。
+async function exportSheetBuffer(cookieRef, allowLogin, docId, title) {
+  const { token, teamId } = await getFocusToken(cookieRef, allowLogin);
+  const focusHeaders = { 'focus-token': token, 'focus-team-id': teamId, 'focus-client': 'WEB' };
+  const trig = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v2/sm/export', { method: 'POST', headers: focusHeaders, body: { fileId: docId, title: title || docId, exportType: '' } }));
+  if (!trig || trig.status !== 'success' || !(trig.data && trig.data.taskId)) {
+    const e = new Error('导出触发失败：' + ((trig && trig.errMsg) || JSON.stringify(trig)) + '（仅表格类文档可导出，协作文档正文请用 MCP）');
+    e.errorType = 'network';
+    throw e;
+  }
+  const { taskId } = trig.data;
+  let downloadUrl = null;
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    await sleep(2000);
+    const poll = unwrap(await apiWithAuth(cookieRef, allowLogin, '/v2/sm/getExportProcess', { method: 'POST', headers: focusHeaders, body: { fileId: docId, taskId } }));
+    if (!poll || poll.status !== 'success') {
+      const e = new Error('导出轮询失败：' + ((poll && poll.errMsg) || ''));
+      e.errorType = 'network';
+      throw e;
+    }
+    const progress = parseInt((poll.data && poll.data.progress) || '0', 10);
+    if (progress >= 100 && poll.data && poll.data.downloadUrl) { downloadUrl = poll.data.downloadUrl; break; }
+  }
+  if (!downloadUrl) { const e = new Error('导出超时（180s）'); e.errorType = 'network'; throw e; }
+  const resp = await fetch(downloadUrl, { redirect: 'follow' });
+  if (!resp.ok) { const e = new Error(`下载失败 (HTTP ${resp.status})`); e.errorType = 'network'; throw e; }
+  return Buffer.from(await resp.arrayBuffer());
 }
 
 // ===== 参数前置 =====
@@ -285,6 +316,8 @@ module.exports = {
   api,
   apiWithAuth,
   getFocusToken,
+  exportSheetBuffer,
+  xlsx,
   prep,
   extractTeamId,
   safeFileName,

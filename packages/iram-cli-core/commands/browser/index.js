@@ -1,37 +1,30 @@
 'use strict';
-const { sendCommand } = require('../../lib/browser-bridge');
+
+// iramcli browser —— 浏览器自动化（经 dom-pointer 扩展驱动真实浏览器）
+//
+// 本文件只负责：解析 argv、渲染 help、按 action 分发到功能模块、导出 { run, meta }。
+// 具体执行逻辑在各功能模块（session/navigation/page/interact/viewport/tabs/dialog/network），
+// 共享执行体与参数映射在 shared.js。
+
 const { parseArgs } = require('../../lib/args');
 const { renderDomainHelp } = require('../../lib/help');
+const S = require('./shared');
 
-function out(asJson, ok, payload) {
-  if (asJson) { process.stdout.write(JSON.stringify({ ok, ...payload }) + '\n'); return; }
-  if (!ok) { process.stderr.write('错误：' + (payload.message || '') + '\n'); return; }
-  const r = payload.result;
-  process.stdout.write((typeof r === 'string' ? r : JSON.stringify(r, null, 2)) + '\n');
-}
+const modules = [
+  require('./session'),
+  require('./navigation'),
+  require('./page'),
+  require('./interact'),
+  require('./viewport'),
+  require('./tabs'),
+  require('./dialog'),
+  require('./network'),
+];
 
-// action → 从 argv 取参数的映射
-function buildArgs(action, p) {
-  const pos = p._;
-  switch (action) {
-    case 'navigate': return { args: { url: pos[0] } };
-    case 'evaluate': return { args: { expression: pos[0] } };
-    case 'click': case 'hover': return { args: { selector: pos[0] } };
-    case 'type': return { args: { selector: pos[0], text: pos[1] } };
-    case 'press': return { args: { key: pos[0] } };
-    case 'scroll': return { args: { dy: p.dy ? Number(p.dy) : undefined, dx: p.dx ? Number(p.dx) : undefined } };
-    case 'screenshot': return { args: { path: p.path } };
-    case 'content': return { args: { html: !!p.html } };
-    case 'waitfor': return { args: { selector: pos[0], timeoutMs: p.timeout ? Number(p.timeout) * 1000 : undefined } };
-    case 'upload': return { args: { selector: pos[0], file: pos[1] } };
-    case 'emulate': return { args: { width: p.w && Number(p.w), height: p.h && Number(p.h), mobile: !!p.mobile, reset: !!p.reset } };
-    case 'newtab': return { args: { url: pos[0] } };
-    case 'closetab': return { args: { id: pos[0] ? Number(pos[0]) : undefined } };
-    case 'dialog': return { args: { accept: pos[0] !== 'dismiss', text: p.text } };
-    case 'network': return { args: { filter: p.filter, type: p.type, limit: p.limit ? Number(p.limit) : undefined } };
-    case 'network-get': return { args: { reqId: pos[0], body: !!p.body } };
-    default: return { args: {} };
-  }
+// action → 功能模块 映射（由各模块的 ACTIONS 构建）
+const ACTION_MAP = {};
+for (const m of modules) {
+  for (const a of m.ACTIONS) ACTION_MAP[a] = m;
 }
 
 async function run(argv) {
@@ -84,21 +77,10 @@ async function run(argv) {
     return 2;
   }
 
-  const tabId = p.tab ? Number(p.tab) : undefined;
-  const { args } = buildArgs(action, p);
-  try {
-    const result = await sendCommand(action, { tabId, args });
-    if (action === 'screenshot' && p.path && result && result.dataBase64) {
-      require('fs').writeFileSync(p.path, Buffer.from(result.dataBase64, 'base64'));
-      out(asJson, true, { result: { saved: p.path } });
-    } else {
-      out(asJson, true, { result });
-    }
-    return 0;
-  } catch (e) {
-    out(asJson, false, { errorType: 'browser', message: e.message });
-    return 3;
-  }
+  const mod = ACTION_MAP[action];
+  // 未知 action 也照原样透传给扩展（sendCommand 返回错误 → browser 错误，退出码 3）
+  if (!mod) return S.exec(action, p, asJson);
+  return mod.run(action, p, asJson);
 }
 
 const meta = {

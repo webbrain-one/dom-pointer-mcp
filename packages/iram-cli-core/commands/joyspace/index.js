@@ -55,8 +55,9 @@ async function run(argv) {
         },
         {
           usage: 'view <doc-id> [--images] [--meta-only]',
-          desc: '读文档：默认经浏览器抓正文文本+元数据',
+          desc: '读文档：表格类（/table、/sheets）导出解析为行列；协作文档经浏览器抓正文',
           sub: [
+            '表格类文档     自动导出解析为表格内容（--json 给结构化 rows）',
             '--images     额外拉正文图片落盘到 ~/.iramcli/tmp/joyspace-view（每次覆盖）',
             '--meta-only  只看元数据',
           ],

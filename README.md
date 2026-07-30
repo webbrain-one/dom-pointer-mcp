@@ -50,16 +50,16 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 
 ### 1. 安装 Chrome 扩展
 
-从 GitHub Release 下载安装：
+扩展随 `@jd/iramcli` npm 包一起分发（与 server **同版本、一起发版**，无独立 release 页）：
 
-1. 从 [最新 release](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest) 下载 [`dom-pointer-chrome-extension.zip`](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest/download/dom-pointer-chrome-extension.zip)
-2. 解压到本地任意目录
+1. 全局安装：`npm install -g @jd/iramcli --registry http://registry.m.jd.com`
+2. 跑一次 `dom-pointer config`（见下一步），它会把扩展铺到 `~/.iramcli/extension`
 3. Chrome → 设置 → 扩展程序 → 开启 **开发者模式**
-4. 点击"加载已解压的扩展程序"，选择解压目录
+4. 点击"加载已解压的扩展程序"，选择 `~/.iramcli/extension`
 5. 工具栏出现 DOM Pointer MCP 图标
 6. **刷新已打开的网页** 让扩展生效
 
-> **⚠️ 版本兼容：** Chrome 扩展和 MCP server 独立发版，版本号不需要完全相同。建议两边都使用最新版本；涉及通信协议变化时，Release Notes 会注明最低兼容版本。
+> **版本说明：** 扩展与 MCP server 同包同版本。升级（`npm i -g @jd/iramcli@latest`）后重跑 `dom-pointer config` 重铺扩展，再到扩展页点"刷新"重载即可。
 
 <details>
 <summary>从源码构建</summary>

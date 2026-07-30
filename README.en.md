@@ -45,16 +45,16 @@ https://github.com/user-attachments/assets/98c4adf6-1f05-4c9b-be41-0416ab784e2c
 
 ### 1. Install Chrome Extension
 
-Download and install from the latest GitHub Release:
+The extension ships inside the `@jd/iramcli` npm package (same version as the server, released together — no separate release page):
 
-1. Download [`dom-pointer-chrome-extension.zip`](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest/download/dom-pointer-chrome-extension.zip) from the [latest release](http://coding.jd.com/lizhenhua.81/dom-pointer/releases/latest)
-2. Extract the zip file to a folder on your computer
+1. Install globally: `npm install -g @jd/iramcli --registry http://registry.m.jd.com`
+2. Run `dom-pointer config` (next step) once — it deploys the extension to `~/.iramcli/extension`
 3. Open Chrome → Settings → Extensions → Developer mode (toggle ON)
-4. Click "Load unpacked" and select the extracted folder
+4. Click "Load unpacked" and select `~/.iramcli/extension`
 5. The DOM Pointer MCP extension should appear in your extensions list
 6. **Reload web pages** to activate the extension
 
-> **⚠️ Version Compatibility:** The Chrome extension and MCP server are versioned independently and do not need identical version numbers. Keep both reasonably current; release notes will call out minimum compatible versions when the wire protocol changes.
+> **Version note:** The extension and MCP server ship in the same package at the same version. After upgrading (`npm i -g @jd/iramcli@latest`), re-run `dom-pointer config` to redeploy the extension, then click "Reload" on the extensions page.
 
 <details>
 <summary>Build from source instead</summary>

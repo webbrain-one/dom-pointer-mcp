@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@jd/iramcli 使用分享</title>
+<style>
+/* ============ 设计系统：Design Tokens ============ */
+:root{
+  /* 色板 */
+  --bg:#0d1117;
+  --bg-2:#111318;
+  --bg-3:#161b22;
+  --panel:#0f1520;
+  --term-bar:#1c2230;
+  --border:#232b39;
+  --border-2:#2d3748;
+  --border-soft:#242c3a;
+  --text:#e6edf3;
+  --text-2:#adbac7;
+  --text-3:#768390;
+  /* 点睛色（克制使用） */
+  --jd-red:#e1251b;
+  --term-green:#3fb950;
+  --accent:#58a6ff;
+  --yellow:#e3b341;
+  --purple:#bc8cff;
+  --cyan:#39c5cf;
+  /* shell 着色 */
+  --sh-cmd:#3fb950;
+  --sh-comment:#6e7681;
+  --sh-str:#e3b341;
+  --sh-flag:#58a6ff;
+  --sh-prompt:#8b949e;
+  --sh-var:#bc8cff;
+  /* 间距（8px 基） */
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:48px; --s6:64px;
+  /* 圆角 */
+  --r-sm:6px; --r-md:10px; --r-lg:16px;
+  /* 字体 */
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  --font-mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  /* 阴影 */
+  --shadow:0 12px 40px rgba(0,0,0,.45);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-sans);
+  font-size:17px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* 背景氛围：网格 + 柔光 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(225,37,27,.10), transparent 60%),
+    radial-gradient(800px 480px at 5% 105%, rgba(63,185,80,.08), transparent 60%),
+    var(--bg);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;opacity:.35;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:44px 44px;
+}
+
+/* ============ 顶部进度条 ============ */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0;z-index:100;
+  background:linear-gradient(90deg,var(--jd-red),var(--term-green));
+  transition:width .35s ease;
+}
+
+/* ============ 侧边导航 ============ */
+#nav{
+  position:fixed;top:0;left:0;bottom:0;width:248px;z-index:60;
+  background:rgba(13,17,23,.92);
+  backdrop-filter:blur(10px);
+  border-right:1px solid var(--border);
+  padding:var(--s4) var(--s2) var(--s2);
+  display:flex;flex-direction:column;
+}
+#nav .brand{
+  font-family:var(--font-mono);
+  font-size:16px;font-weight:700;color:var(--text);
+  margin-bottom:var(--s1);letter-spacing:.3px;
+}
+#nav .brand .dot{color:var(--jd-red)}
+#nav .brand .np{color:var(--term-green)}
+#nav .brand-sub{font-size:12.5px;color:var(--text-3);margin-bottom:var(--s3);line-height:1.5}
+#nav ul{list-style:none;flex:1;overflow-y:auto}
+#nav li{margin:3px 0}
+#nav a{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:var(--r-sm);
+  color:var(--text-2);text-decoration:none;font-size:14.5px;
+  border:1px solid transparent;transition:all .18s;
+}
+#nav a .ix{
+  width:22px;text-align:center;font-size:14px;color:var(--text-3);
+  font-family:var(--font-mono);
+}
+#nav a:hover{background:var(--bg-3);color:var(--text)}
+#nav a.active{
+  background:linear-gradient(90deg,rgba(225,37,27,.14),transparent);
+  color:#fff;border-color:rgba(225,37,27,.4);
+}
+#nav a.active .ix{color:var(--jd-red)}
+#nav .hint{font-size:11.5px;color:var(--text-3);margin-top:var(--s2);line-height:1.6;
+  border-top:1px solid var(--border);padding-top:var(--s2)}
+#nav kbd{
+  font-family:var(--font-mono);background:var(--bg-3);border:1px solid var(--border);
+  border-radius:4px;padding:1px 6px;font-size:11px;color:var(--text-2);
+}
+
+/* ============ 主内容区：分节 ============ */
+#deck{margin-left:248px}
+section.slide{
+  min-height:100vh;padding:var(--s6) 6vw;
+  display:none;
+  animation:slideIn .5s cubic-bezier(.2,.7,.2,1);
+}
+section.slide.show{display:block}
+@keyframes slideIn{
+  from{opacity:0;transform:translateY(22px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.wrap{max-width:1000px;margin:0 auto}
+
+/* 章节标题 */
+.eyebrow{
+  font-family:var(--font-mono);font-size:13px;color:var(--jd-red);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:var(--s2);
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::before{content:"";width:30px;height:2px;background:var(--jd-red)}
+h1.title{font-size:clamp(34px,5vw,64px);line-height:1.08;font-weight:800;letter-spacing:-1px;margin-bottom:var(--s3)}
+h2.title{font-size:clamp(28px,3.6vw,44px);line-height:1.12;font-weight:800;letter-spacing:-.5px;margin-bottom:var(--s3)}
+h3{font-size:22px;font-weight:700;margin:var(--s4) 0 var(--s2);color:#fff;display:flex;align-items:center;gap:10px}
+h3 .tag{font-size:12px;font-family:var(--font-mono);background:var(--bg-3);border:1px solid var(--border);color:var(--term-green);padding:2px 8px;border-radius:20px;font-weight:600}
+h4{font-size:17px;font-weight:700;margin:var(--s3) 0 var(--s1);color:var(--text)}
+p{color:var(--text-2);margin-bottom:var(--s2)}
+.lead{font-size:20px;color:var(--text);line-height:1.6}
+.muted{color:var(--text-3)}
+strong{color:#fff;font-weight:700}
+em{color:var(--term-green);font-style:normal;font-weight:600}
+code.inl{
+  font-family:var(--font-mono);font-size:.92em;background:var(--bg-3);
+  border:1px solid var(--border);border-radius:5px;padding:2px 7px;color:var(--cyan);
+}
+
+/* 白话解释块 */
+.plain{
+  background:linear-gradient(90deg,rgba(63,185,80,.08),transparent);
+  border-left:3px solid var(--term-green);
+  padding:12px 18px;border-radius:0 var(--r-sm) var(--r-sm) 0;
+  margin:var(--s2) 0;font-size:16px;color:var(--text);
+}
+.plain b{color:var(--term-green)}
+
+/* callout */
+.callout{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:var(--s3);margin:var(--s3) 0;
+  position:relative;overflow:hidden;
+}
+.callout.red{border-color:rgba(225,37,27,.45);background:linear-gradient(180deg,rgba(225,37,27,.07),var(--panel))}
+.callout.big{padding:var(--s4)}
+.callout .k{font-family:var(--font-mono);color:var(--jd-red);font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.callout .quote{font-size:21px;line-height:1.55;color:#fff;font-weight:600}
+.callout .quote em{color:var(--term-green)}
+
+/* ============ 终端窗口式代码块 ============ */
+.term{
+  background:var(--bg-2);border:1px solid var(--border);
+  border-radius:var(--r-md);overflow:hidden;margin:var(--s2) 0 var(--s3);
+  box-shadow:var(--shadow);
+}
+.term .bar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--term-bar);padding:10px 14px;border-bottom:1px solid var(--border);
+}
+.term .dots{display:flex;gap:7px}
+.term .dots i{width:12px;height:12px;border-radius:50%;display:block}
+.term .dots .r{background:#ff5f56}
+.term .dots .y{background:#ffbd2e}
+.term .dots .g{background:#27c93f}
+.term .ttl{flex:1;text-align:center;font-family:var(--font-mono);font-size:12.5px;color:var(--text-3);letter-spacing:.3px}
+.term .copy{
+  font-family:var(--font-sans);font-size:12px;color:var(--text-2);
+  background:var(--bg-3);border:1px solid var(--border);border-radius:5px;
+  padding:3px 10px;cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.term .copy:hover{border-color:var(--term-green);color:var(--term-green)}
+.term .copy.ok{color:var(--term-green);border-color:var(--term-green)}
+.term pre{
+  margin:0;padding:16px 18px;overflow-x:hidden;
+  font-family:var(--font-mono);font-size:15px;line-height:1.75;
+  color:var(--text);white-space:pre-wrap;word-break:break-all;tab-size:2;
+}
+.term.sm pre{font-size:13.5px}
+/* shell 着色 */
+.sh-prompt{color:var(--sh-prompt)}
+.sh-cmd{color:var(--sh-cmd);font-weight:600}
+.sh-flag{color:var(--sh-flag)}
+.sh-str{color:var(--sh-str)}
+.sh-comment{color:var(--sh-comment);font-style:italic}
+.sh-var{color:var(--sh-var)}
+.sh-out{color:var(--text-3)}
+.sh-ok{color:var(--term-green)}
+
+/* ============ 表格 ============ */
+.tbl{width:100%;border-collapse:collapse;margin:var(--s3) 0;font-size:15px;overflow:hidden;border-radius:var(--r-md);border:1px solid var(--border)}
+.tbl th{background:var(--bg-3);color:var(--text);text-align:left;padding:12px 16px;font-weight:700;border-bottom:1px solid var(--border);font-size:14px}
+.tbl td{padding:11px 16px;border-bottom:1px solid var(--border-soft);color:var(--text-2);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.tbl td code,.tbl th code{font-family:var(--font-mono);font-size:13px;color:var(--cyan)}
+.tbl .dom{color:var(--term-green);font-weight:700;font-family:var(--font-mono)}
+
+/* ============ 卡片网格 ============ */
+.grid{display:grid;gap:var(--s2);margin:var(--s3) 0}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+.grid.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);
+  padding:var(--s3);transition:transform .2s,border-color .2s;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--border-2)}
+.card .num{font-family:var(--font-mono);font-size:13px;color:var(--jd-red);font-weight:700;margin-bottom:6px}
+.card h4{margin-top:0;color:#fff}
+.card p{font-size:14.5px;margin-bottom:0}
+.card code.inl{font-size:12.5px}
+
+/* ============ 流程图 / 架构图（纯 CSS） ============ */
+.flow{display:flex;flex-direction:column;gap:0;margin:var(--s3) 0}
+.step{
+  display:flex;align-items:stretch;gap:var(--s2);
+}
+.step .no{
+  flex:0 0 44px;height:44px;border-radius:50%;
+  background:var(--bg-3);border:2px solid var(--jd-red);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-family:var(--font-mono);
+}
+.step .body{flex:1;min-width:0;padding-bottom:var(--s2)}
+.step .body .st{font-weight:700;color:#fff;margin-bottom:6px;font-size:16px}
+.arrow-v{width:44px;display:flex;justify-content:center;color:var(--term-green);font-size:20px;height:22px;line-height:1}
+
+/* 架构图方框 */
+.arch{margin:var(--s3) 0}
+.arch-row{display:flex;align-items:center;justify-content:center;gap:var(--s2);flex-wrap:wrap;margin:var(--s1) 0}
+.box{
+  background:var(--panel);border:1.5px solid var(--border-2);border-radius:var(--r-md);
+  padding:14px 18px;text-align:center;min-width:150px;position:relative;
+}
+.box .bt{font-weight:700;color:#fff;font-size:15px}
+.box .bs{font-size:12.5px;color:var(--text-3);font-family:var(--font-mono);margin-top:4px}
+.box.green{border-color:rgba(63,185,80,.55);background:linear-gradient(180deg,rgba(63,185,80,.08),var(--panel))}
+.box.red{border-color:rgba(225,37,27,.5);background:linear-gradient(180deg,rgba(225,37,27,.08),var(--panel))}
+.box.blue{border-color:rgba(88,166,255,.5);background:linear-gradient(180deg,rgba(88,166,255,.08),var(--panel))}
+.arrow-h{color:var(--term-green);font-size:24px;font-family:var(--font-mono);flex:0 0 auto}
+.arrow-lbl{font-size:12px;color:var(--text-3);text-align:center;font-family:var(--font-mono)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:var(--s2) 0}
+.chip{font-family:var(--font-mono);font-size:12.5px;background:var(--bg-3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;color:var(--text-2)}
+.chip b{color:var(--term-green)}
+
+ul.li,ol.li{margin:var(--s2) 0 var(--s2) var(--s3);color:var(--text-2)}
+ul.li li,ol.li li{margin:8px 0}
+ul.li li strong,ol.li li strong{color:#fff}
+
+/* 封面 */
+.cover{display:flex;flex-direction:column;justify-content:center;min-height:88vh}
+.cover .kicker{font-family:var(--font-mono);color:var(--term-green);font-size:15px;letter-spacing:2px;margin-bottom:var(--s3)}
+.cover h1{font-size:clamp(44px,7vw,88px)}
+.cover .grad{background:linear-gradient(90deg,#fff 30%,var(--jd-red));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.cover .sub{font-size:clamp(18px,2.2vw,26px);color:var(--text);max-width:820px;margin:var(--s2) 0 var(--s4);line-height:1.5}
+.cover .sub .np{color:var(--term-green);font-family:var(--font-mono);font-weight:700}
+.cover .sub .dp{color:var(--jd-red);font-family:var(--font-mono);font-weight:700}
+.cover .slogan{font-size:19px;color:var(--text-3);border-left:3px solid var(--jd-red);padding-left:16px}
+.cover .domains{margin-top:var(--s5)}
+.cover .domains .dlabel{font-family:var(--font-mono);font-size:13px;color:var(--text-3);letter-spacing:1.5px;margin-bottom:10px}
+.cover .dchips{display:flex;flex-wrap:wrap;gap:8px;max-width:760px}
+.cover .chip{font-family:var(--font-mono);font-size:13.5px;background:var(--bg-3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;color:var(--text-2);transition:border-color .2s}
+.cover .chip:hover{border-color:var(--term-green)}
+.cover .chip b{color:var(--term-green);font-weight:600}
+.cover .chip i{font-style:normal;font-family:var(--font-sans);font-size:12.5px;color:var(--text-3);margin-left:6px}
+
+/* 模拟录屏终端 */
+.rec .line{opacity:0}
+.rec.play .line{animation:typeIn .01s forwards}
+@keyframes typeIn{to{opacity:1}}
+.cursor{display:inline-block;width:9px;height:17px;background:var(--term-green);vertical-align:middle;animation:blink 1s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+
+.pager{display:flex;justify-content:space-between;margin-top:var(--s5);padding-top:var(--s3);border-top:1px solid var(--border)}
+.pager button{
+  font-family:var(--font-sans);font-size:14px;color:var(--text-2);
+  background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:9px 18px;cursor:pointer;transition:all .15s;
+}
+.pager button:hover:not(:disabled){border-color:var(--term-green);color:var(--term-green)}
+.pager button:disabled{opacity:.3;cursor:not-allowed}
+
+/* 功能域卡片（介绍页：全量子命令） */
+.domgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:var(--s3) 0 var(--s2)}
+.domcard{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;transition:border-color .2s}
+.domcard:hover{border-color:var(--term-green)}
+.domcard .dh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.domcard .dname{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--term-green)}
+.domcard .dcount{font-family:var(--font-mono);font-size:11px;color:var(--text-3);background:var(--bg-3);border:1px solid var(--border);border-radius:10px;padding:1px 7px;margin-left:auto;white-space:nowrap}
+.domcard .ddesc{font-size:13px;color:var(--text-2);margin-bottom:8px}
+.domcard .dcmds{font-family:var(--font-mono);font-size:12px;line-height:1.85;color:var(--text-2);word-break:break-word}
+.domcard .dcmds .w{color:var(--jd-red);font-weight:600}
+.domnote{font-size:13px;color:var(--text-3);margin-bottom:var(--s3)}
+.domnote b{color:var(--jd-red)}
+
+/* 移动端降级 */
+@media(max-width:900px){
+  #nav{transform:translateX(-100%);transition:transform .3s}
+  #nav.open{transform:none}
+  #deck{margin-left:0}
+  .grid.g2,.grid.g3,.grid.g4,.domgrid{grid-template-columns:1fr}
+  section.slide{padding:var(--s4) 5vw}
+  #navToggle{display:flex}
+}
+#navToggle{
+  display:none;position:fixed;top:14px;left:14px;z-index:70;
+  width:44px;height:44px;border-radius:var(--r-sm);align-items:center;justify-content:center;
+  background:var(--bg-3);border:1px solid var(--border);color:var(--text);font-size:20px;cursor:pointer;
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="navToggle" aria-label="menu">☰</button>
+
+<nav id="nav">
+  <div class="brand"><span class="np">@jd/iramcli</span></div>
+  <div class="brand-sub">内网原子 CLI + 浏览器 MCP 使用分享</div>
+  <ul id="navList">
+    <li><a data-go="0" href="#cover"><span class="ix">◆</span>封面</a></li>
+    <li><a data-go="1" href="#install"><span class="ix">1</span>安装</a></li>
+    <li><a data-go="2" href="#config"><span class="ix">2</span>配置</a></li>
+    <li><a data-go="3" href="#intro"><span class="ix">3</span>介绍</a></li>
+    <li><a data-go="4" href="#demo"><span class="ix">4</span>Demo</a></li>
+    <li><a data-go="5" href="#swx"><span class="ix">5</span>SWX 实战</a></li>
+    <li><a data-go="6" href="#update"><span class="ix">6</span>更新</a></li>
+    <li><a data-go="7" href="#principle"><span class="ix">7</span>原理</a></li>
+  </ul>
+  <div class="hint">
+    <kbd>←</kbd> <kbd>→</kbd> 翻页 · <kbd>Home</kbd>/<kbd>End</kbd> 首尾<br>
+    支持鼠标滚动浏览
+  </div>
+</nav>
+
+<main id="deck">
+
+<!-- ============ 0. 封面 ============ -->
+<section class="slide" id="cover">
+  <div class="wrap cover">
+    <div class="kicker">JD 科技 · 内网工具分享 · 2026</div>
+    <h1 class="grad">@jd/iramcli<br>使用分享</h1>
+    <p class="sub">
+      一个内网 npm 包，两条命令：<br>
+      <span class="np">iramcli</span> —— 原子 CLI，直连内网各平台；
+      <span class="dp">dom-pointer</span> —— 浏览器 MCP，让 AI 看见并操作网页。
+    </p>
+    <div class="slogan">让 AI Agent 一个 CLI 打通京东科技内网平台。</div>
+    <div class="domains">
+      <div class="dlabel">已支持 9 大功能域</div>
+      <div class="dchips">
+        <span class="chip"><b>db</b><i>MyDB SQL</i></span>
+        <span class="chip"><b>xingyun</b><i>行云部署</i></span>
+        <span class="chip"><b>joyspace</b><i>云文档</i></span>
+        <span class="chip"><b>ducc</b><i>配置中心</i></span>
+        <span class="chip"><b>jes</b><i>ES 查询</i></span>
+        <span class="chip"><b>pmp</b><i>项目工时</i></span>
+        <span class="chip"><b>logbook</b><i>日志检索</i></span>
+        <span class="chip"><b>browser</b><i>浏览器自动化</i></span>
+        <span class="chip"><b>easyjob</b><i>定时任务</i></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. 安装 ============ -->
+<section class="slide" id="install">
+  <div class="wrap">
+    <div class="eyebrow">01 · Install</div>
+    <h2 class="title">安装：一条命令，两命令齐备</h2>
+
+    <div class="plain"><b>前提</b>：Node.js ≥ 20。工具只用了 Node 内置的 <code class="inl">fetch</code> / <code class="inl">WebSocket</code> / <code class="inl">child_process</code>，<b>零第三方依赖</b>，不用装别的。</div>
+
+    <div class="term" data-lang="bash">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 安装</div><button class="copy">复制</button></div>
+      <pre data-code="npm install -g @jd/iramcli --registry http://registry.m.jd.com"></pre>
+    </div>
+
+    <div class="callout red">
+      <div class="k">⚠ 关键</div>
+      <p style="margin:0"><strong>registry 必须指向内网 <code class="inl">registry.m.jd.com</code></strong>。公网 npm 上<strong>没有</strong>这个包，指错源会装不到。</p>
+    </div>
+
+    <h4>验证：两条命令都能跑</h4>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 验证</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli --help
+dom-pointer --help"></pre>
+    </div>
+
+    <div class="plain">
+      <b>什么叫「自包含单包」？</b> 这一个包里其实塞了三样东西——
+      <em>iramcli 核心</em> + <em>dom-pointer MCP server</em> + <em>Chrome 扩展</em>。
+      所以你只装一次，<code class="inl">iramcli</code> 和 <code class="inl">dom-pointer</code> 两个命令就都有了，还能离线用。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 配置 ============ -->
+<section class="slide" id="config">
+  <div class="wrap">
+    <div class="eyebrow">02 · Config</div>
+    <h2 class="title">配置：npm / dom-pointer / iramcli</h2>
+
+    <h3>2a · npm 源 <span class="tag">registry</span></h3>
+    <p>本机默认 registry 已经是内网。<strong>万一被切到公网</strong>，安装或更新时显式加上内网源即可：</p>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — npm registry</div><button class="copy">复制</button></div>
+      <pre data-code="npm install -g @jd/iramcli --registry http://registry.m.jd.com"></pre>
+    </div>
+
+    <h3>2b · dom-pointer <span class="tag">浏览器 MCP</span></h3>
+    <div class="plain"><b>一句话</b>：<code class="inl">dom-pointer config</code> 是个交互式向导，帮你把「AI 工具 ↔ 浏览器」这条链路配好。</div>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 交互式配置向导</div><button class="copy">复制</button></div>
+      <pre data-code="dom-pointer config"></pre>
+    </div>
+    <p>向导依次问你四步：</p>
+    <div class="grid g4">
+      <div class="card"><div class="num">STEP 1</div><h4>Install / Uninstall</h4><p>安装还是卸载</p></div>
+      <div class="card"><div class="num">STEP 2</div><h4>选 Agent（多选）</h4><p>Claude Code / Cursor / Windsurf / Codex / Opencode / JoyCode / 其他通用</p></div>
+      <div class="card"><div class="num">STEP 3</div><h4>Scope</h4><p><code class="inl">user</code> 全局 或 <code class="inl">project</code> 当前目录</p></div>
+      <div class="card"><div class="num">STEP 4</div><h4>装 /pointed?</h4><p>是否安装 <code class="inl">/pointed</code> slash 命令</p></div>
+    </div>
+    <p class="muted">每个 agent 会按 <code class="inl">installed</code> / <code class="inl">degraded</code> / <code class="inl">skipped</code> / <code class="inl">failed</code> 分项报告结果。</p>
+
+    <div class="plain">它其实干了 <b>三件事</b>：① 给 AI 工具注册 MCP server；② 装 skill；③ 把 Chrome 扩展铺到 <code class="inl">~/.iramcli/extension</code>。</div>
+
+    <h4>Chrome 扩展手动装一次</h4>
+    <ol class="li">
+      <li>打开 <code class="inl">chrome://extensions</code></li>
+      <li>右上角开启 <strong>开发者模式</strong></li>
+      <li>点「<strong>加载已解压的扩展程序</strong>」→ 选目录 <code class="inl">~/.iramcli/extension</code></li>
+      <li><strong>刷新</strong>已经打开的网页，扩展才生效</li>
+    </ol>
+    <p><strong>配置完重启 AI 工具</strong>生效。非交互式（脚本/CI）：</p>
+    <div class="term sm">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 非交互式</div><button class="copy">复制</button></div>
+      <pre data-code="dom-pointer config claude          # 或 cursor / windsurf / codex / opencode / joycode
+dom-pointer config --uninstall claude   # 卸载单个 agent"></pre>
+    </div>
+
+    <h3>2c · iramcli <span class="tag">登录态</span></h3>
+    <div class="plain"><b>首次使用</b>：跑一条 <code class="inl">iramcli login</code> 全局一键搞定——它遍历所有域，缺登录态的会经 dom-pointer 扩展在你浏览器打开登录页自动同步 cookie；扩展没连上就打印各域登录 URL 让你手动登。</div>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — iramcli 登录</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli login                # 全局一键：遍历所有域补齐登录态
+iramcli <domain> login       # 单域登录（所有域统一这个命令名）
+iramcli <domain> status      # 单域查看登录态"></pre>
+    </div>
+
+    <div class="plain">
+      <b>登录机制白话</b>：它弹一个<em>独立临时 profile 的 Chrome</em> 窗口（不打扰你日常浏览器），你手动登录一次，它通过 CDP 抓 cookie 存到
+      <code class="inl">~/.iramcli/cookies.json</code>（权限 600）。京东内网多数系统共用 <code class="inl">.jd.com</code> SSO——<b>登一次，多个域都能用</b>；少数独立登录态要各登各的。
+    </div>
+
+    <h4>域 × 登录方式</h4>
+    <table class="tbl">
+      <tr><th>登录方式</th><th>覆盖的域</th><th>说明</th></tr>
+      <tr><td class="dom">.jd.com SSO</td><td>xingyun / joyspace / ducc / jes query / pmp</td><td>一次登录，全部复用</td></tr>
+      <tr><td class="dom">独立 · MyDB</td><td>db</td><td>自己的 <code>rememberMe</code></td></tr>
+      <tr><td class="dom">独立 · OIDC</td><td>logbook</td><td>DongMonitor 独立登录</td></tr>
+      <tr><td class="dom">独立 · schedule</td><td>easyjob</td><td><code>schedule-session-id</code> 独立会话</td></tr>
+      <tr><td class="dom">独立 · jdcloud UAS</td><td>jes tpaas</td><td>模板/实例接口独立登录态</td></tr>
+    </table>
+
+    <div class="plain">
+      <b>配置文件</b> <code class="inl">~/.iramcli/config.json</code>：可设 <code class="inl">browserPath</code>（任意 Chromium 系浏览器）、表格样式等。
+      优先级：<em>命令行参数 &gt; config.json &gt; 内置默认</em>。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 介绍 ============ -->
+<section class="slide" id="intro">
+  <div class="wrap">
+    <div class="eyebrow">03 · What & Why</div>
+    <h2 class="title">它是什么，能干什么</h2>
+
+    <div class="callout big">
+      <div class="k">设计原则</div>
+      <div class="quote">iramcli 是京东科技多功能<em>原子</em> CLI。<br>「CLI 只做<em>原子能力</em>，业务 / 环境语义交给 <em>skill 编排</em>」，核心零第三方依赖。</div>
+    </div>
+
+    <h3>9 大功能域 · 95 个子命令</h3>
+    <div class="domgrid">
+      <div class="domcard">
+        <div class="dh"><span class="dname">db</span><span class="dcount">4 子命令</span></div>
+        <div class="ddesc">MyDB SQL 查询（只读）</div>
+        <div class="dcmds">login · status · list-ds · query</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">xingyun</span><span class="dcount">22 子命令</span></div>
+        <div class="ddesc">行云部署应用管理</div>
+        <div class="dcmds">login · status · apps · app-info · app-status · groups · instances · builds · branches · deploy-status · deploy-history · config-list · config-get · domains · me · log · build-log · instance-log · <span class="w">build</span> · <span class="w">deploy</span> · <span class="w">rollback</span> · <span class="w">scale</span></div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">joyspace</span><span class="dcount">13 子命令</span></div>
+        <div class="ddesc">JoySpace 云文档</div>
+        <div class="dcmds">login · status · list · view · search · template · <span class="w">create</span> · <span class="w">copy</span> · <span class="w">move</span> · <span class="w">star</span> · <span class="w">delete</span> · <span class="w">purge</span> · export</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">ducc</span><span class="dcount">4 子命令</span></div>
+        <div class="ddesc">DUCC 配置中心（只读）</div>
+        <div class="dcmds">login · status · list · config</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">jes</span><span class="dcount">6 子命令</span></div>
+        <div class="ddesc">JES 泰山 tpaas ES 查询</div>
+        <div class="dcmds">login · status · query · instance-list · template-list · template-detail</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">pmp</span><span class="dcount">10 子命令</span></div>
+        <div class="ddesc">行云 PMP 项目与工时</div>
+        <div class="dcmds">login · status · list · worktime · audit · <span class="w">fill</span> · <span class="w">assign</span> · <span class="w">create</span> · <span class="w">edit</span> · <span class="w">delete</span></div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">logbook</span><span class="dcount">4 子命令</span></div>
+        <div class="ddesc">Logbook / DongMonitor 日志检索</div>
+        <div class="dcmds">login · status · apps · grep</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">browser</span><span class="dcount">25 子命令</span></div>
+        <div class="ddesc">浏览器自动化（需 dom-pointer 扩展）</div>
+        <div class="dcmds">attach · detach · status · navigate · reload · back · forward · content · snapshot · screenshot · evaluate · click · hover · type · press · scroll · waitfor · upload · emulate · tabs · newtab · closetab · dialog · network · network-get</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">easyjob</span><span class="dcount">7 子命令</span></div>
+        <div class="ddesc">泰山 EasyJob 定时任务（只读）</div>
+        <div class="dcmds">login · status · apps · jobs · job · history · log</div>
+      </div>
+    </div>
+    <div class="domnote"><b>红色 = 写操作</b>（默认仅预览，加 <code class="inl">--confirm</code> / <code class="inl">--execute</code> 才真执行）；其余为只读。另有全局 <code class="inl">iramcli login</code> 一条命令补齐所有域登录态。</div>
+
+    <h3>dom-pointer 是什么 <span class="tag">扩展 + MCP</span></h3>
+    <div class="plain">
+      Chrome 扩展 + 本地 MCP server。在浏览器里 <b>Option+Click</b> 圈选元素 → 写一句 note → <b>Send</b> →
+      在 AI 工具里输入 <code class="inl">/pointed</code>，AI 就拿到元素完整上下文（selector、CSS、React/Vue 组件源文件、截图）<b>直接改代码</b>。
+      扩展还能反向被 <code class="inl">iramcli browser</code> 驱动做自动化。
+    </div>
+
+    <h3>4 个全局约定</h3>
+    <div class="grid g2">
+      <div class="card"><div class="num">CONVENTION 1</div><h4><code class="inl">--json</code></h4><p>每个命令都有，稳定 schema（成功 <code class="inl">{ok, rows, ...}</code>／失败 <code class="inl">{ok:false, errorType, message}</code>），是给 skill / 脚本消费的<strong>契约</strong>。</p></div>
+      <div class="card"><div class="num">CONVENTION 2</div><h4><code class="inl">--auto-login</code></h4><p>cookie 失效时<strong>自动弹浏览器重登</strong>，不用手动先跑 login。</p></div>
+      <div class="card"><div class="num">CONVENTION 3</div><h4>写操作「预览 → 确认」</h4><p>不带 <code class="inl">--confirm</code> 只<strong>预览</strong>，带了才<strong>真执行</strong>。</p></div>
+      <div class="card"><div class="num">CONVENTION 4</div><h4>退出码语义</h4><p><code class="inl">0</code> 成功 · <code class="inl">2</code> 参数错 · <code class="inl">3</code> 认证失效 · <code class="inl">4</code> 业务错误 · <code class="inl">5</code> 网络错误</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. Demo ============ -->
+<section class="slide" id="demo">
+  <div class="wrap">
+    <div class="eyebrow">04 · Demo</div>
+    <h2 class="title">一键演示脚本 scripts/demo.sh</h2>
+
+    <div class="plain">仓库自带一键演示脚本，顺序演示全部域，也能只演一个域、或清理演示产物。</div>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — demo.sh</div><button class="copy">复制</button></div>
+      <pre data-code="bash scripts/demo.sh                 # 顺序演示全部域
+bash scripts/demo.sh jes            # 只演示单个域
+bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
+    </div>
+
+    <h3>演示约定（通俗版）</h3>
+    <div class="grid g2">
+      <div class="card"><div class="num">读操作</div><h4>真跑，看真实输出</h4><p>输出耗时（毫秒级计时的紫色 ⏱），看真实响应。</p></div>
+      <div class="card"><div class="num">写操作</div><h4>只列命令不执行</h4><p>绿色 <code class="inl">$</code> 回显 + 蓝色注释，安全演示。</p></div>
+      <div class="card"><div class="num">joyspace 例外</div><h4>读+写全真跑</h4><p>自建文档/文件夹/多维表格 → 复制/移动/收藏/导出 → 完事 delete+purge 清理干净。</p></div>
+      <div class="card"><div class="num">登录降级</div><h4>不中断整场</h4><p>每段开头先查登录态，没登录自动降级为「只列命令」。</p></div>
+    </div>
+
+    <h4>覆盖 10 段</h4>
+    <div class="chips">
+      <span class="chip"><b>1</b> db 登录态</span><span class="chip"><b>2</b> db</span><span class="chip"><b>3</b> jes</span>
+      <span class="chip"><b>4</b> logbook</span><span class="chip"><b>5</b> ducc</span><span class="chip"><b>6</b> pmp</span>
+      <span class="chip"><b>7</b> xingyun</span><span class="chip"><b>8</b> easyjob</span><span class="chip"><b>9</b> browser</span>
+      <span class="chip"><b>10</b> joyspace</span>
+    </div>
+
+    <div class="plain">
+      <b>亮点</b>：彩色分区输出；<em>动态从上一个命令的 <code class="inl">--json</code> 结果取参数</em>——
+      比如从 groups 里挑预发分组、从 ducc list 取第一个 key 再读它的 value。
+      这就是「<b>CLI 原子 + 脚本/skill 编排</b>」最直观的体现。
+    </div>
+
+    <h4>模拟录屏</h4>
+    <div class="term" id="recTerm">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — iramcli 实录（模拟）</div><button class="copy" data-norec="1">复制</button></div>
+      <pre class="rec" id="rec"></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. SWX 实战 ============ -->
+<section class="slide" id="swx">
+  <div class="wrap">
+    <div class="eyebrow">05 · SWX in Action</div>
+    <h2 class="title">SWX 实战：一次消息异常怎么排查</h2>
+
+    <div class="plain">
+      <b>背景</b>：swx = swechat = <em>个人微信业务（个微）</em>，横跨 6 个应用多段链路。
+      <code class="inl">swx</code> 这个 skill 把「业务语义」（查哪张表、哪个 ES 索引、哪个应用日志、哪个 DUCC namespace）沉淀好，
+      让 AI 用 iramcli 一个 CLI 打通五大能力域：<em>DB / ES 聊天记录 / 日志 / 配置 / 部署</em>。
+    </div>
+
+    <div class="callout red">
+      <div class="k">术语铁律</div>
+      <p style="margin:0">SWX 是<strong>个人微信</strong>，<strong>不是企微</strong>。企微是 <code class="inl">ccs_wechat_workspace</code>，不在本 skill。</p>
+    </div>
+
+    <h3>场景：坐席反馈「个微消息收发异常」</h3>
+
+    <div class="flow">
+      <div class="step"><div class="no">1</div><div class="body"><div class="st">补齐登录态</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">login</div><button class="copy">复制</button></div><pre data-code="iramcli login"></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">2</div><div class="body"><div class="st">查坐席绑了哪些个微账号（DB）</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db query</div><button class="copy">复制</button></div><pre data-code='iramcli db query --ds urge_cloud_flow_new --sql "SELECT owner_wxid, wx_alias, device_id, bind_status FROM mob_swechat_user_bind WHERE cui_user_account=&apos;<坐席erp>&apos; AND bind_status=1"'></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">3</div><div class="body"><div class="st">查 RPA 任务执行情况（DB · CDS 分库分表，task_id 走索引）</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db query</div><button class="copy">复制</button></div><pre data-code='iramcli db query --ds data_detail_pre --sql "SELECT id, task_id, task_type, result_code FROM ccs_mob_rpa_task_swx WHERE task_id=<任务id> LIMIT 10"'></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">4</div><div class="body"><div class="st">查聊天记录落库没有（ES）</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">jes query</div><button class="copy">复制</button></div><pre data-code='iramcli jes query --cluster-id 1793 --index index_swechat_record_pre_202607 --query &apos;{"size":10,"_source":["createTime","isSend","msgType","content"],"query":{"bool":{"filter":[{"term":{"ownerWxid":"<wxid>"}},{"term":{"talkerWxid":"<对方wxid>"}}]}}}&apos;'></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">5</div><div class="body"><div class="st">查服务日志（logbook）</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">logbook grep</div><button class="copy">复制</button></div><pre data-code='iramcli logbook grep "swxLogin" --app ccs-mob-rpa-mq --mode history --regex --exclude "onMessage" --hours 2 --limit 5'></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">6</div><div class="body"><div class="st">怀疑配置就现查线上取值（别信本地文件）</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">ducc · xingyun config</div><button class="copy">复制</button></div><pre data-code="iramcli ducc config <key> --namespace ccs-mob-erp --configuration pre.business --ducc-profile DUCC_DEFAULT_PROFILE --config-env online
+iramcli xingyun config-list --app ccs-mob-rpa-mq --group <预发分组>
+iramcli xingyun config-get --app ccs-mob-rpa-mq --file <路径或uuid> --group <预发分组>"></pre></div>
+      </div></div>
+      <div class="arrow-v">↓</div>
+
+      <div class="step"><div class="no">7</div><div class="body"><div class="st">要修就发预发</div>
+        <div class="term sm"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">xingyun build · deploy</div><button class="copy">复制</button></div><pre data-code="iramcli xingyun build ccs-mob-rpa-mq --confirm --wait
+iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></div>
+      </div></div>
+    </div>
+
+    <div class="callout big red">
+      <div class="k">核心 Take-away · 编排哲学</div>
+      <div class="quote">skill 记<em>业务</em>（哪张表 / 哪个索引 / 哪个应用 / 哪个 namespace、默认预发），<br>iramcli 出<em>原子能力</em>，<code class="inl" style="font-size:.7em">--json</code> 是两者之间<em>稳定的契约</em>。</div>
+    </div>
+
+    <h4>注意事项</h4>
+    <ul class="li">
+      <li><strong>iramcli db 只读</strong>——写数据走 DBA 工单 / 业务接口。</li>
+      <li><strong>环境约定默认预发</strong>，显式说「生产」才切生产。</li>
+      <li><code class="inl">--config-env</code> <strong>预发生产都填 <code>online</code></strong>；区分环境靠 <code class="inl">--configuration pre.business / prod.business</code>。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 6. 更新 ============ -->
+<section class="slide" id="update">
+  <div class="wrap">
+    <div class="eyebrow">06 · Update</div>
+    <h2 class="title">更新</h2>
+
+    <div class="plain"><b>三件套同包同版本、一起发版</b>：iramcli 核心 + dom-pointer server + Chrome 扩展都打在 <code class="inl">@jd/iramcli</code> 一个 npm 包里（版本号唯一真源），一条命令全部升到最新——<b>没有单独的扩展 release 页</b>。</div>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 升级（一次升级全部）</div><button class="copy">复制</button></div>
+      <pre data-code="npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com"></pre>
+    </div>
+
+    <h4>升级后三件事</h4>
+    <div class="grid g3">
+      <div class="card"><div class="num">①</div><h4>重铺新版扩展</h4><p>重跑一次 config，把包内新版扩展重新铺到 <code class="inl">~/.iramcli/extension</code>：</p>
+        <div class="term sm" style="margin-bottom:0"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">config</div><button class="copy">复制</button></div><pre data-code="dom-pointer config"></pre></div>
+      </div>
+      <div class="card"><div class="num">②</div><h4>浏览器重载扩展</h4><p>打开 <code class="inl">chrome://extensions</code>，点 DOM Pointer 卡片的<strong>刷新</strong>按钮（Load unpacked 的扩展不会自动重载）。</p></div>
+      <div class="card"><div class="num">③</div><h4>重启 server 与 AI 工具</h4><p>杀掉挂着的旧 server，再重启 AI 工具 / 新会话：</p>
+        <div class="term sm" style="margin-bottom:0"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">kill</div><button class="copy">复制</button></div><pre data-code="pkill -f dom-pointer"></pre></div>
+      </div>
+    </div>
+
+    <h4>查看当前版本</h4>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — version</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli version   # 版本 / commit / 构建时间（与扩展 manifest 版本一致）"></pre>
+    </div>
+
+    <div class="callout">
+      <div class="k">为什么没有"扩展单独更新"</div>
+      <p style="margin:0">扩展早已<strong>不走 release 页 / 商店自更新</strong>——它随 npm 包分发、与 server 同版本；扩展弹窗里的"检查更新"在内网已短路为最新。所以记住一条：<strong>升级 = npm 重装 + 重铺 + 浏览器刷新</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 原理 ============ -->
+<section class="slide" id="principle">
+  <div class="wrap">
+    <div class="eyebrow">07 · How it works</div>
+    <h2 class="title">原理：三块拼起来</h2>
+
+    <h3>① 单包分发 <span class="tag">bundle.sh</span></h3>
+    <p>发布时 <code class="inl">bundle.sh</code> 把三样产物打平进 <code class="inl">vendor/</code>，npm 包 <code class="inl">files</code> 只有 <code class="inl">bin</code> + <code class="inl">vendor</code>——<strong>零 workspace 依赖、零第三方依赖</strong>，所以 <code class="inl">npm i -g</code> 之后离线可用、两个命令齐备。</p>
+    <div class="arch">
+      <div class="arch-row">
+        <div class="box green"><div class="bt">iram-cli-core</div><div class="bs">CLI 核心</div></div>
+        <div class="box green"><div class="bt">dom-pointer server</div><div class="bs">server/dist</div></div>
+        <div class="box green"><div class="bt">Chrome 扩展</div><div class="bs">extension/</div></div>
+      </div>
+      <div class="arrow-lbl">│ &nbsp; bundle.sh 打平 &nbsp; │</div>
+      <div class="arch-row"><span class="arrow-h">↓</span></div>
+      <div class="arch-row">
+        <div class="box red"><div class="bt">@jd/iramcli</div><div class="bs">files: bin + vendor</div></div>
+      </div>
+      <div class="arch-row"><span class="arrow-h">↓</span></div>
+      <div class="arch-row">
+        <div class="box"><div class="bt">iramcli</div><div class="bs">命令</div></div>
+        <div class="box"><div class="bt">dom-pointer</div><div class="bs">命令</div></div>
+      </div>
+    </div>
+
+    <h3>② iramcli 认证原理 <span class="tag">CDP 抓 cookie</span></h3>
+    <div class="arch">
+      <div class="arch-row">
+        <div class="box"><div class="bt">iramcli &lt;domain&gt; login</div><div class="bs">拉起临时 profile Chrome</div></div>
+        <span class="arrow-h">→</span>
+        <div class="box"><div class="bt">你手动登录</div><div class="bs">一次</div></div>
+        <span class="arrow-h">→</span>
+        <div class="box blue"><div class="bt">CDP 抓 cookie</div><div class="bs">Storage.getCookies · 兼容 Chrome 150+</div></div>
+      </div>
+      <div class="arch-row"><span class="arrow-h">↓</span></div>
+      <div class="arch-row">
+        <div class="box green"><div class="bt">~/.iramcli/cookies.json</div><div class="bs">按域存 · 权限 600</div></div>
+        <span class="arrow-h">→</span>
+        <div class="box"><div class="bt">Node fetch 带 Cookie 头</div><div class="bs">直连各平台网关 API</div></div>
+      </div>
+    </div>
+    <p><code class="inl">.jd.com</code> SSO <strong>一次登录多域复用</strong>（行云 / joyspace / ducc / jes query / pmp）；MyDB、logbook、easyjob、jes tpaas 是独立登录态各登各的。遇到 <code class="inl">401/403</code> / 平台业务码失效，<strong>自动重登一次重试（自愈）</strong>。</p>
+
+    <h3>③ dom-pointer 原理 <span class="tag">MV3 + WebSocket</span></h3>
+    <div class="arch">
+      <div class="arch-row">
+        <div class="box blue"><div class="bt">Chrome 扩展 (MV3)</div><div class="bs">content script：Option+Click 选元素 / note / 截图<br>读 React Fiber · Vue 实例 → 组件名+源文件</div></div>
+        <span class="arrow-h">⇄</span>
+        <div class="box green"><div class="bt">本地 WebSocket</div><div class="bs">默认 :7007</div></div>
+        <span class="arrow-h">⇄</span>
+        <div class="box"><div class="bt">MCP server</div><div class="bs"></div></div>
+        <span class="arrow-h">⇄</span>
+        <div class="box red"><div class="bt">AI 工具</div><div class="bs">/pointed skill</div></div>
+      </div>
+    </div>
+    <p><code class="inl">/pointed</code> skill 调 MCP 工具拉走选区上下文去<strong>改代码</strong>；<code class="inl">iramcli browser</code> 反向经同一座桥<strong>驱动浏览器</strong>（navigate / click / evaluate / 截图 / 抓包）。service worker 会被浏览器回收，桥接层有<strong>指数退避重连</strong>。</p>
+
+    <div class="callout big red">
+      <div class="k">收尾哲学</div>
+      <div class="quote">能纯 API 做的，做成<em>原子命令</em>；<br>必须碰 DOM / 渲染的，走<em>扩展</em>；<br>语义和流程，留给 <em>skill</em>。</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#nav a[data-go]'));
+  var ids = slides.map(function(s){return s.id;});
+  var cur = 0;
+
+  // ---------- shell 简单着色 ----------
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(line){
+    // 注释：# 开头（或行内 " #"）
+    var out = esc(line);
+    // 先处理整行注释
+    // 匹配 "  # xxx" 行内注释（前面有空格）——为简单起见只处理以 # 开头或 双空格# 的部分
+    // 拆成 代码段 + 注释段
+    var hashIdx = -1;
+    // 找到不在引号内的 #（近似：找 "  #" 或行首 #）
+    var m = out.match(/(\s#\s.*)$/);
+    var comment = '';
+    if(m){ hashIdx = m.index; comment = out.slice(hashIdx); out = out.slice(0,hashIdx); }
+
+    // 字符串（单/双引号）
+    out = out.replace(/(&#39;[^&]*?&#39;|&quot;[^&]*?&quot;|'[^']*'|"[^"]*")/g, function(x){return '<span class="sh-str">'+x+'</span>';});
+    // 长选项 --flag / 短 -f
+    out = out.replace(/(^|\s)(--?[a-zA-Z][\w-]*)/g, function(_,sp,f){return sp+'<span class="sh-flag">'+f+'</span>';});
+    // 占位符 <xxx>
+    out = out.replace(/(&lt;[^&]*?&gt;)/g, function(x){return '<span class="sh-var">'+x+'</span>';});
+
+    // 命令名着色：行首的 iramcli / dom-pointer / npm / bash / node / pkill
+    out = out.replace(/^(\s*)(iramcli|dom-pointer|npm|bash|node|pkill)\b/, function(_,sp,c){return sp+'<span class="sh-cmd">'+c+'</span>';});
+
+    if(comment){ out += '<span class="sh-comment">'+comment+'</span>'; }
+    return out;
+  }
+  function renderCode(pre){
+    var raw = pre.getAttribute('data-code');
+    if(raw==null) return;
+    var lines = raw.split('\n');
+    pre.innerHTML = lines.map(function(l){
+      return '<span class="sh-prompt">$</span> ' + highlight(l);
+    }).join('\n');
+    pre.setAttribute('data-raw', raw);
+  }
+  document.querySelectorAll('pre[data-code]').forEach(renderCode);
+
+  // ---------- 复制按钮 ----------
+  function copyText(text, btn){
+    var done = function(){
+      var old = btn.textContent; btn.textContent='已复制 ✓'; btn.classList.add('ok');
+      setTimeout(function(){btn.textContent=old;btn.classList.remove('ok');},1400);
+    };
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done).catch(function(){fallback(text,done);});
+    } else { fallback(text,done); }
+  }
+  function fallback(text,done){
+    try{
+      var ta=document.createElement('textarea');
+      ta.value=text; ta.style.position='fixed'; ta.style.top='-9999px';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); done();
+    }catch(e){ /* 静默 */ }
+  }
+  document.querySelectorAll('.term .copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(btn.hasAttribute('data-norec')){
+        var el = document.getElementById('rec');
+        copyText(el ? (el.getAttribute('data-raw')||el.textContent) : '', btn); return;
+      }
+      var pre = btn.closest('.term').querySelector('pre');
+      var text = pre ? (pre.getAttribute('data-raw') || pre.textContent) : '';
+      copyText(text, btn);
+    });
+  });
+
+  // ---------- 分节切换 ----------
+  function show(i, updateHash){
+    if(i<0) i=0; if(i>=slides.length) i=slides.length-1;
+    slides.forEach(function(s,idx){ s.classList.toggle('show', idx===i); });
+    navLinks.forEach(function(a){ a.classList.toggle('active', +a.getAttribute('data-go')===i); });
+    cur = i;
+    document.getElementById('progress').style.width = ((i)/(slides.length-1)*100)+'%';
+    window.scrollTo(0,0);
+    if(updateHash!==false){ history.replaceState(null,'','#'+ids[i]); }
+    if(ids[i]==='demo'){ playRec(); }
+    // 移动端点导航后关闭
+    document.getElementById('nav').classList.remove('open');
+  }
+  navLinks.forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); show(+a.getAttribute('data-go')); });
+  });
+
+  // 键盘
+  document.addEventListener('keydown', function(e){
+    if(/^(INPUT|TEXTAREA)$/.test((e.target.tagName||''))) return;
+    switch(e.key){
+      case 'ArrowRight': case 'PageDown': e.preventDefault(); show(cur+1); break;
+      case 'ArrowLeft':  case 'PageUp':   e.preventDefault(); show(cur-1); break;
+      case 'Home': e.preventDefault(); show(0); break;
+      case 'End':  e.preventDefault(); show(slides.length-1); break;
+    }
+  });
+
+  // hash 路由
+  function fromHash(){
+    var h = (location.hash||'').replace('#','');
+    var i = ids.indexOf(h);
+    return i>=0 ? i : 0;
+  }
+  window.addEventListener('hashchange', function(){ show(fromHash(), false); });
+
+  // 移动端菜单
+  document.getElementById('navToggle').addEventListener('click', function(){
+    document.getElementById('nav').classList.toggle('open');
+  });
+
+  // ---------- 模拟录屏 ----------
+  var recLines = [
+    ['$ ','iramcli db status',''],
+    ['out','✔ MyDB 登录态：已缓存 (urge_cloud_flow_new)','ok'],
+    ['$ ','iramcli db query --ds urge_cloud_flow_new --sql "SELECT owner_wxid, bind_status FROM mob_swechat_user_bind LIMIT 2"',''],
+    ['out','owner_wxid          bind_status','out'],
+    ['out','wxid_xxxxxxx        1','out'],
+    ['out','wxid_yyyyyyy        1','out'],
+    ['cost','⏱  耗时 213 ms',''],
+    ['$ ','iramcli ducc list --namespace ccs-mob-erp --configuration pre.business --ducc-profile DUCC_DEFAULT_PROFILE --config-env online',''],
+    ['cost','⏱  耗时 176 ms · 24 keys',''],
+  ];
+  var recPlayed = false;
+  function playRec(){
+    if(recPlayed) return; recPlayed = true;
+    var pre = document.getElementById('rec');
+    if(!pre) return;
+    // 供复制用的原始文本
+    var rawArr = recLines.map(function(r){ return (r[0]==='$ '?'$ ':'')+r[1]; });
+    pre.setAttribute('data-raw', rawArr.join('\n'));
+    pre.innerHTML='';
+    var i=0;
+    (function tick(){
+      if(i>=recLines.length){
+        var c=document.createElement('span'); c.className='cursor'; pre.appendChild(c);
+        return;
+      }
+      var r = recLines[i];
+      var span = document.createElement('div'); span.className='line';
+      var html='';
+      if(r[0]==='$ '){ html='<span class="sh-prompt">$</span> '+highlight(r[1]); }
+      else if(r[2]==='ok'){ html='<span class="sh-ok">'+esc(r[1])+'</span>'; }
+      else if(r[0]==='cost'){ html='<span style="color:var(--purple)">'+esc(r[1])+'</span>'; }
+      else { html='<span class="sh-out">'+esc(r[1])+'</span>'; }
+      span.innerHTML=html; span.style.opacity='1';
+      pre.appendChild(span);
+      i++;
+      setTimeout(tick, r[0]==='$ ' ? 520 : 260);
+    })();
+  }
+
+  // 初始化
+  show(fromHash());
+})();
+</script>
+</body>
+</html>

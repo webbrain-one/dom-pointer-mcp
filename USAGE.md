@@ -133,7 +133,7 @@ dom-pointer config
 - **扩展弹窗显示 "Server unreachable"**
   确认 server 已启动，弹窗里端口与服务端绑定端口一致；改完端口点 **Save** 会自动重新探测。
 - **`get-pointed-element` 返回旧格式 / 报错**
-  扩展和 Server 独立发版，不要求版本号完全相同；请将两边升级到 Release Notes 标注的兼容版本。
+  扩展与 Server 随 `@jd/iramcli` 同包同版本发版：`npm i -g @jd/iramcli@latest` 升级后重跑 `dom-pointer config` 重铺扩展，并在 `chrome://extensions` 点"刷新"重载，保持两边同版本即可。
 - **重新构建**
   ```bash
   pnpm build           # 全量构建
