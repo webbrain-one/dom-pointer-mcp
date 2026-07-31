@@ -12,6 +12,7 @@ import { setLang } from './config/i18n';
 import type { Scope, LaunchMode } from './config/types';
 import { resolveDisplayName } from './config/types';
 import parsePort from './utils/port';
+import killRunningServers from './kill-servers';
 
 // ============================================================
 // Public runtime exports (used by start.ts and friends)
@@ -85,6 +86,7 @@ export default async function configCommand(
         ? await runInteractiveUninstall()
         : await runInteractiveInstall(port);
       if (summary.exitCode !== 0) process.exit(summary.exitCode);
+      await killRunningServers();
       return;
     } catch (e) {
       logger.error(`❌ ${(e as Error).message}`);
@@ -106,6 +108,7 @@ export default async function configCommand(
   if (opts.uninstall) {
     const summary = await runNonInteractiveUninstall(tool!, scope);
     if (summary.exitCode !== 0) process.exit(summary.exitCode);
+    await killRunningServers();
     return;
   }
 
@@ -127,4 +130,5 @@ export default async function configCommand(
     launchMode,
   });
   if (summary.exitCode !== 0) process.exit(summary.exitCode);
+  await killRunningServers();
 }
