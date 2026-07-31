@@ -15,12 +15,13 @@ const DOMAINS = {
   logbook: () => require('../commands/logbook'),
   browser: () => require('../commands/browser'),
   easyjob: () => require('../commands/easyjob'),
+  agents: () => require('../commands/agents'),
 };
 
 // 顶层功能域展示顺序（与 DOMAINS 键一致）
 const DOMAIN_ORDER = [
   'db', 'xingyun', 'joyspace', 'ducc',
-  'jes', 'pmp', 'logbook', 'browser', 'easyjob',
+  'jes', 'pmp', 'logbook', 'browser', 'easyjob', 'agents',
 ];
 
 // 读取各域导出的 meta，容错缺失
