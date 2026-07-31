@@ -15,6 +15,9 @@ function failFromErr(asJson, e) {
 const CMDS = {
   list: require('./list').run,
   worktime: require('./worktime').run,
+  'worktime-entities': require('./worktime-entities').run,
+  'percent-fill': require('./percent-fill').run,
+  load: require('./load').run,
   audit: require('./audit').run,
   fill: require('./fill').run,
   assign: require('./assign').run,
@@ -50,13 +53,16 @@ async function run(argv) {
           sub: [
             'list spaces',
             'list projects [--keyword k] [--status 立项中/进行中/结项中/暂停]',
-            'list cards --space <id> [--keyword k]',
+            'list cards --space <id> [--keyword k] [--mine|--owner <erp>] [--all-stages]',
             'list tasks --card <id> --space <id>',
             'list sprints --space <id>',
             'list members',
           ],
         },
         { usage: 'worktime [--date <毫秒时间戳>]', desc: '个人某日工时填报（默认今日）' },
+        { usage: 'worktime-entities [--start YYYY-MM-DD]', desc: '本周可按天填报的工作项（取 entityId，看各天可填性）' },
+        { usage: 'percent-fill --entity <id> --date YYYY-MM-DD [--percent 1] [--project <projId>] [--confirm]', desc: '对已有工作项按天填百分比（默认预览）' },
+        { usage: 'load [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--weeks N]', desc: '个人计划负载（应排/已排人日、负载率、逐日明细）' },
         { usage: 'audit [--project <id>]', desc: '待审核工作项（需关联项目参数）' },
         { usage: 'fill --card <id> --content <名> --days <n> --project <id> [--start YYYY-MM-DD] [--confirm]', desc: '填报工时' },
         { usage: 'assign --card <id> --content <名> --erp <erp> --days <n> --project <id> [--start] [--confirm]', desc: '为他人指派工时' },
@@ -75,10 +81,10 @@ async function run(argv) {
 
 const meta = {
   desc: '行云项目管理',
-  core: ['list', 'worktime', 'fill'],
+  core: ['list', 'worktime', 'percent-fill'],
   actions: {
-    查询: ['list', 'worktime', 'audit'],
-    写操作: ['fill', 'assign', 'create', 'edit', 'delete'],
+    查询: ['list', 'worktime', 'worktime-entities', 'load', 'audit'],
+    写操作: ['percent-fill', 'fill', 'assign', 'create', 'edit', 'delete'],
   },
 };
 

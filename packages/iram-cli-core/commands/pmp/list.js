@@ -38,12 +38,20 @@ async function cmdList(argv) {
 
     if (scope === 'cards') {
       if (!parsed.space) throw S.errArgs('查工作项需要 --space 参数。next: iramcli pmp list spaces');
+      // --mine 用当前用户 erp 过滤；--owner <erp> 指定他人
+      let owner = parsed.owner ? String(parsed.owner) : '';
+      if (parsed.mine) {
+        const me = await S.getMe(cookieRef, autoLogin);
+        if (!me.erp) throw S.errBiz('无法获取当前用户 erp，请确认已登录行云。');
+        owner = me.erp;
+      }
       const r = await S.apiWithAuth(cookieRef, autoLogin, `${S.XINGYUN_BASE}/jacp/api/v1/bizSpaceCard/queryConditionCard`, {
         method: 'POST', appId: 'jacp',
         body: {
           spaceId: Number(parsed.space),
-          stageIds: ['10', '20', '30', '50', '70', '80', '90', '110', '130', '170'],
-          owner: '', followers: [], processorList: [], cardTypeList: [],
+          // 默认只列进行中阶段；--all-stages 列全部（含已上线/已关闭）
+          stageIds: parsed['all-stages'] ? [] : ['10', '20', '30', '50', '70', '80', '90', '110', '130', '170'],
+          owner, followers: [], processorList: [], cardTypeList: [],
           keyword: parsed.keyword ? String(parsed.keyword) : '',
           orderField: 'index', orderType: 'asc', currentPage, pageSize,
         },
@@ -56,9 +64,11 @@ async function cmdList(argv) {
         status: x.cardStatusName || x.mergeStageName || '',
         owner: (x.receiver && x.receiver.name) || '',
         sprint: (x.spaceSprint && x.spaceSprint.name) || '',
+        deadline: x.deadline ? S.msToDateStr(Number(x.deadline)) : '',
+        expectRelease: x.expectedReleaseDate ? S.msToDateStr(Number(x.expectedReleaseDate)) : '',
         code: x.cardCode || '',
       }));
-      return S.emitRows(asJson, { columns: ['id', 'name', 'type', 'status', 'owner', 'sprint', 'code'], rows });
+      return S.emitRows(asJson, { columns: ['id', 'name', 'type', 'status', 'owner', 'sprint', 'deadline', 'expectRelease', 'code'], rows });
     }
 
     if (scope === 'tasks') {

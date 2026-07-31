@@ -19,6 +19,7 @@ const REQUIRED_COOKIE = 'sso.jd.com';
 const XINGYUN_BASE = 'http://xingyun.jd.com';
 const PMP_BASE = 'http://jacp-pmp-s.jd.com';
 const JTIME_BASE = 'http://jtime.jd.com';
+const JTASK_BASE = 'http://jtask.jd.com';
 
 // ===== 底层：调用 PMP API =====
 // url 传完整 URL；appId 决定子服务网关鉴权头。
@@ -89,6 +90,22 @@ async function getMe(cookieRef, allowLogin) {
   return { erp: r && r.data && r.data.erp, name: r && r.data && r.data.name };
 }
 
+// 当前用户完整 user 对象（hr/workload 等接口的 userList 元素）
+async function getMeUser(cookieRef, allowLogin) {
+  const r = await apiWithAuth(cookieRef, allowLogin, `${XINGYUN_BASE}/jacp/api/v1/user/info`, { appId: 'jacp' });
+  const d = (r && r.data) || {};
+  const org = d.organization || {};
+  return {
+    positionName: d.positionName || '',
+    erp: d.erp,
+    orgName: d.orgTierName || org.fullName || '',
+    headImage: d.headImage || '',
+    organization: org,
+    name: d.name,
+    orgId: org.code || '',
+  };
+}
+
 // ===== 日期工具（东八区，跳周末） =====
 // 返回本周一 0 点的毫秒时间戳（东八区）。
 function thisMondayMs() {
@@ -126,8 +143,8 @@ function collectWorkingDays(startMs, targetDays) {
 // ===== 通用参数/前置 =====
 function commonFlags(extraString = [], extraBool = []) {
   return {
-    string: ['space', 'card', 'task', 'keyword', 'status', 'page', 'size', 'content', 'erp', 'days', 'project', 'start', 'end', 'type', 'name', 'props', 'date', ...extraString],
-    boolean: ['json', 'auto-login', 'confirm', 'dry-run', ...extraBool],
+    string: ['space', 'card', 'task', 'keyword', 'status', 'page', 'size', 'content', 'erp', 'days', 'project', 'start', 'end', 'type', 'name', 'props', 'date', 'entity', 'percent', 'owner', 'weeks', ...extraString],
+    boolean: ['json', 'auto-login', 'confirm', 'dry-run', 'mine', 'all-stages', ...extraBool],
   };
 }
 
@@ -190,8 +207,8 @@ function failFromErr(asJson, e) {
 
 module.exports = {
   parseArgs, http, auth, output, config,
-  PMP_DOMAIN, PMP_LOGIN_URL, REQUIRED_COOKIE, XINGYUN_BASE, PMP_BASE, JTIME_BASE,
-  fetchApi, getCookieOrThrow, reloginOrThrow, apiWithAuth, getMe,
+  PMP_DOMAIN, PMP_LOGIN_URL, REQUIRED_COOKIE, XINGYUN_BASE, PMP_BASE, JTIME_BASE, JTASK_BASE,
+  fetchApi, getCookieOrThrow, reloginOrThrow, apiWithAuth, getMe, getMeUser,
   thisMondayMs, dateStrToMs, msToDateStr, collectWorkingDays,
   commonFlags, prep, emitRows, emitFields, errArgs, errBiz, fail, failFromErr,
 };

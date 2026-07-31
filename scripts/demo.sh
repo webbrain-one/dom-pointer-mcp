@@ -211,9 +211,12 @@ demo_pmp() {
     demo_run "空间列表" $JDT pmp list spaces
     demo_run "项目列表" $JDT pmp list projects
     demo_run "个人今日工时" $JDT pmp worktime
+    demo_run "个人计划负载（本周起2周）" $JDT pmp load --weeks 1
+    demo_run "本周可按天填报的工作项" $JDT pmp worktime-entities
   fi
   c_sub "pmp 写操作（仅列命令，不执行）"
   demo_show "填报工时"       "$JDT pmp fill --card <id> --content <工作项名> --days 1 --project <id> --confirm"
+  demo_show "按天填百分比工时" "$JDT pmp percent-fill --entity <entityId> --date YYYY-MM-DD --confirm"
   demo_show "为他人指派工时" "$JDT pmp assign --card <id> --content <名> --erp <erp> --days 1 --project <id> --confirm"
   demo_show "新建工作项"     "$JDT pmp create --type card --name <标题> --space <id> --confirm"
   demo_show "编辑工作项"     "$JDT pmp edit --space <id> --card <id> --props '{\"cardStatusId\":13}' --confirm"
