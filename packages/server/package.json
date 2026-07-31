@@ -1,6 +1,6 @@
 {
   "name": "@jd/iram-dom-pointer-server",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "MCP Server for DOM element pointing - WebSocket bridge for element targeting",
   "repository": {
     "type": "git",
