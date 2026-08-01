@@ -25,7 +25,7 @@ const DEFAULT_SYNC_DOMAINS = [
 const DEFAULT_CONFIG = {
   browserPath: null,
   syncDomains: DEFAULT_SYNC_DOMAINS,
-  websocketPort: 7007,
+  websocketPort: 17007,
   db: {
     tableStyle: 'auto',
     wideThreshold: 6,

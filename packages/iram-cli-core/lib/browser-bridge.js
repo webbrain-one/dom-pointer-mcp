@@ -2,8 +2,9 @@
 
 const crypto = require('crypto');
 const config = require('./config');
+const daemon = require('./daemon');
 
-const DEFAULT_PORT = 7007;
+const DEFAULT_PORT = 17007;
 const DEFAULT_TIMEOUT = 5000; // 单次命令等扩展响应的上限（navigate/waitfor 可用 timeoutMs 放大）
 
 // —— 自动重试参数 ——
@@ -28,7 +29,7 @@ function sendOnce(action, { tabId, args, timeoutMs } = {}) {
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     let settled = false;
-    const ws = new WebSocket(`ws://localhost:${port}`);
+    const ws = new WebSocket(`ws://localhost:${port}/ws`);
     const done = (fn, v) => { if (!settled) { settled = true; try { ws.close(); } catch (_) {} fn(v); } };
     const failRetryable = (kind, message) => {
       const err = new Error(message);
@@ -62,6 +63,11 @@ function sendOnce(action, { tabId, args, timeoutMs } = {}) {
 }
 
 async function sendCommand(action, opts = {}) {
+  // 发命令前确保 daemon 在跑且版本一致（webcli 同款自愈）；失败不阻断，
+  // 交给后续 WS 连接的 bridge-unreachable 重试与报错处理。
+  try {
+    await daemon.ensureDaemon();
+  } catch (_) { /* 交给下面的连接重试兜底 */ }
   const singleTimeout = opts.timeoutMs || DEFAULT_TIMEOUT;
   const totalBudget = Math.max(TOTAL_BUDGET_BASE, singleTimeout + 5000);
   const deadline = Date.now() + totalBudget;
