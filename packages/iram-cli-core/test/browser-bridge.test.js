@@ -9,5 +9,5 @@ const assert = require('node:assert');
 test('browser-bridge 契约：sendCommand 存在且导出 DEFAULT_PORT', async () => {
   const bridge = require('../lib/browser-bridge');
   assert.strictEqual(typeof bridge.sendCommand, 'function');
-  assert.strictEqual(bridge.DEFAULT_PORT, 7007);
+  assert.strictEqual(bridge.DEFAULT_PORT, 17007);
 });

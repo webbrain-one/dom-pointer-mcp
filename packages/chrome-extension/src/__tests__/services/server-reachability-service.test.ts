@@ -1,49 +1,32 @@
 import { checkReachability } from '../../services/server-reachability-service';
 
-interface MockWebSocket {
-  onopen?: () => void;
-  onerror?: () => void;
-  close: jest.Mock;
-}
-
-let mockWs: MockWebSocket;
-let originalWebSocket: typeof WebSocket;
+let originalFetch: typeof fetch;
 
 beforeEach(() => {
-  originalWebSocket = (global as any).WebSocket;
-  (global as any).WebSocket = jest.fn().mockImplementation(() => {
-    mockWs = { close: jest.fn() };
-    return mockWs;
-  });
+  originalFetch = global.fetch;
 });
 
 afterEach(() => {
-  (global as any).WebSocket = originalWebSocket;
+  global.fetch = originalFetch;
 });
 
 describe('checkReachability', () => {
-  it('resolves true when WebSocket onopen fires', async () => {
-    const resultPromise = checkReachability(7007);
-    await Promise.resolve();
-    mockWs.onopen!();
-    await expect(resultPromise).resolves.toBe(true);
-    expect(mockWs.close).toHaveBeenCalled();
+  it('resolves true when GET /ping responds ok', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true }) as unknown as typeof fetch;
+    await expect(checkReachability(17007)).resolves.toBe(true);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://localhost:17007/ping',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
-  it('resolves false when WebSocket onerror fires', async () => {
-    const resultPromise = checkReachability(7007);
-    await Promise.resolve();
-    mockWs.onerror!();
-    await expect(resultPromise).resolves.toBe(false);
+  it('resolves false when /ping responds non-ok', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as unknown as typeof fetch;
+    await expect(checkReachability(17007)).resolves.toBe(false);
   });
 
-  it('resolves false on timeout', async () => {
-    jest.useFakeTimers();
-    const resultPromise = checkReachability(7007, 100);
-    await Promise.resolve();
-    jest.advanceTimersByTime(100);
-    await expect(resultPromise).resolves.toBe(false);
-    expect(mockWs.close).toHaveBeenCalled();
-    jest.useRealTimers();
+  it('resolves false when fetch rejects (daemon down)', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED')) as unknown as typeof fetch;
+    await expect(checkReachability(17007)).resolves.toBe(false);
   });
 });
