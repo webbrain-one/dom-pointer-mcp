@@ -32,8 +32,9 @@ function printHelp() {
 async function run(argv) {
   const asJson = argv.includes('--json');
   const rest = argv.filter((a) => a !== '--json');
-  const action = rest[0];
-  const positional = rest.slice(1).filter((a) => !a.startsWith('-'));
+  const action = rest.find((a) => !a.startsWith('-'));
+  const afterAction = rest.slice(rest.indexOf(action) + 1);
+  const positional = afterAction.filter((a) => !a.startsWith('-'));
 
   switch (action) {
     case 'get': return runGet(positional, asJson);

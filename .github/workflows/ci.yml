@@ -40,6 +40,7 @@ jobs:
 
       - name: Test CLI
         run: |
-          cd packages/server
-          node dist/cli.cjs --version
-          node dist/cli.cjs --help
+          cd packages/iram-cli-core
+          node bin/iramcli.js --help
+          node bin/iramcli.js daemon --help
+          node bin/iramcli.js pointed --help

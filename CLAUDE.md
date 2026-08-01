@@ -67,7 +67,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 6. 发布流程
 
-本项目内网使用，只发布**一个自包含单包** `@jd/iramcli`（`packages/cli`）到内网 registry `http://registry.m.jd.com`。该包通过 `scripts/bundle.sh` 把三样东西打平进 `vendor/`：iramcli 核心（`packages/iram-cli-core`）+ dom-pointer MCP server（`packages/server/dist`）+ Chrome 扩展（`packages/server/extension`），装完后 `iramcli` 与 `dom-pointer` 两个命令齐备。其余包（`@jd/iram-dom-pointer-server`/`-extension`/`-shared`、`@jd/iram-cli-core`）都是 `private`，不单独发布。
+本项目内网使用，只发布**一个自包含单包** `@jd/iramcli`（`packages/cli`）到内网 registry `http://registry.m.jd.com`。该包通过 `scripts/bundle.sh` 把三样东西打平进 `vendor/`：iramcli 核心（`packages/iram-cli-core`）+ dom-pointer daemon 进程本体（`packages/server/dist/cli.cjs`，被 `iramcli daemon start` spawn 的常驻服务）+ Chrome 扩展（`packages/server/extension`），装完后只有 `iramcli` 一个命令（`dom-pointer` 命令已废弃移除）。其余包（`@jd/iram-dom-pointer-server`/`-extension`/`-shared`、`@jd/iram-cli-core`）都是 `private`，不单独发布。
 
 ### 版本号升级规则（语义化，幅度以 `packages/cli/package.json` 的 `version` 为基准；实际 bump 时四处同改，见下方铁律）
 
@@ -79,9 +79,9 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - 拿不准就往高一档报（宁可 MINOR 不 PATCH、宁可 MAJOR 不 MINOR），并在发布提交里说明理由。
 - 参考：删 auth 域并入 db（命令名变了）本应 MAJOR，但 0.x 阶段（`0.y.z`，尚未 1.0）按惯例可放宽为 MINOR——**1.0 之前 MINOR 允许含破坏性变更，1.0 之后严格遵守上面规则**。
 
-> **⚠️ 版本号铁律（必守）**：dom-pointer 的 server、扩展与发布包**必须版本号完全一致**——`iramcli version` 与 MCP 自报版本、扩展 manifest 三者不一致会导致 `check-update` 误判、用户装到"半新半旧"的包。因此 bump 时**四处一起改**，缺一不可：
+> **⚠️ 版本号铁律（必守）**：dom-pointer 的 daemon、扩展与发布包**必须版本号完全一致**——`iramcli version` 与 daemon 自报版本（HTTP `/status` 的 `version`）、扩展 manifest 三者不一致会导致 `check-update` 误判、daemon 版本自愈误触发、用户装到"半新半旧"的包。因此 bump 时**四处一起改**，缺一不可：
 > - `packages/cli/package.json`（发布包版本，也是 build-info 真源）
-> - `packages/server/package.json`（server build 时经 `$npm_package_version` 内嵌为 `DOM_POINTER_VERSION`，即 MCP 自报版本）
+> - `packages/server/package.json`（server build 时经 `$npm_package_version` 内嵌为 `DOM_POINTER_VERSION`，即 daemon 自报版本）
 > - `packages/chrome-extension/package.json`
 > - `packages/chrome-extension/src/manifest.json`（由 `pnpm --filter @jd/iram-dom-pointer-extension run bump-manifest` 从其 package.json 同步，改完 package.json 必须跑这条）
 >
@@ -103,14 +103,14 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 # iramcli 开发指南
 
-`iramcli` 是京东科技多功能原子 CLI，已并入本 monorepo，与 dom-pointer 打包在同一个内网 npm 包 `@jd/iramcli` 里（一次安装两命令齐备）。**设计原则：原子功能，业务/环境语义交给 skill 编排；核心实现零第三方依赖**（Node v20+ 内置 `fetch` / `WebSocket` / `child_process`）。
+`iramcli` 是京东科技多功能原子 CLI，已并入本 monorepo，与 dom-pointer daemon/扩展打包在同一个内网 npm 包 `@jd/iramcli` 里（一次安装即得 `iramcli` 命令与随附的常驻 daemon、扩展）。**设计原则：原子功能，业务/环境语义交给 skill 编排；核心实现零第三方依赖**（Node v20+ 内置 `fetch` / `WebSocket` / `child_process`）。
 
 相关包：
 
 - `packages/iram-cli-core`（`@jd/iram-cli-core`，private）：iramcli 核心实现，纯 CommonJS + 零依赖。
 - `packages/cli`（`@jd/iramcli`）：分发包，`bundle.sh` 把 iram-cli-core + dom-pointer server/extension 打进 `vendor/`，暴露 `iramcli` 与 `dom-pointer` 两个 bin，发到内网 registry。
 
-已有功能域：`db`（MyDB SQL + 登录）、`xingyun`（行云部署）、`joyspace`（JoySpace 云文档）、`ducc`（DUCC 配置中心只读查询）、`jes`（泰山 tpaas ES 查询）、`pmp`（行云 PMP 项目/工时）、`logbook`（DongMonitor 日志查询）、`browser`（浏览器自动化）、`easyjob`（泰山定时任务只读查询）。
+已有功能域：`db`（MyDB SQL + 登录）、`xingyun`（行云部署）、`joyspace`（JoySpace 云文档）、`ducc`（DUCC 配置中心只读查询）、`jes`（泰山 tpaas ES 查询）、`pmp`（行云 PMP 项目/工时）、`logbook`（DongMonitor 日志查询）、`browser`（浏览器自动化）、`easyjob`（泰山定时任务只读查询）、`agents`（为 AI 工具生成使用指南）、`daemon`（dom-pointer 常驻服务生命周期）、`pointed`（取回浏览器圈选元素、铺 /pointed skill）。
 
 ## 一、开发 / 验证命令
 
