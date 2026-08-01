@@ -1,5 +1,6 @@
+import type { Server as HttpServer } from 'http';
+import { createDaemonHttpServer } from './services/daemon-http';
 import WebSocketService from './services/websocket-service';
-import MCPService from './services/mcp-service';
 import SharedStateService from './services/shared-state-service';
 import ElementProcessor from './services/element-processor';
 import ScreenshotStorageService from './services/screenshot-storage-service';
@@ -10,17 +11,25 @@ import messageHandler, { handleBrowserMessage } from './message-handler';
 
 let sharedState: SharedStateService;
 let wsService: WebSocketService;
-let mcpService: MCPService;
+let httpServer: HttpServer;
 let elementProcessor: ElementProcessor;
 let screenshotStorage: ScreenshotStorageService;
 let cookieWriter: CookieWriterService;
 let browserSession: BrowserSessionService;
 const pendingBrowserCmds: Map<string, (type: string, data: any) => void> = new Map();
 
-function initializeServices(port: string | number): void {
+function gracefulShutdown(): void {
+  logger.info('👆 Shutting down DOM Pointer daemon...');
+  process.exit(0);
+}
+
+function initializeServices(): void {
   sharedState = new SharedStateService();
-  wsService = new WebSocketService(port);
-  mcpService = new MCPService(sharedState);
+  httpServer = createDaemonHttpServer({
+    hasExtension: () => wsService.hasExtension(),
+    onShutdown: () => gracefulShutdown(),
+  });
+  wsService = new WebSocketService(httpServer);
   elementProcessor = new ElementProcessor();
   screenshotStorage = new ScreenshotStorageService();
   cookieWriter = new CookieWriterService();
@@ -45,71 +54,36 @@ function setupMessageHandler(): void {
 }
 
 function performCleanup(): void {
-  if (wsService) {
-    wsService.stop();
-  }
-}
-
-function gracefulShutdown(): void {
-  logger.info('👆 Shutting down DOM Pointer MCP...');
-  process.exit(0); // Will trigger 'exit' event -> performCleanup()
+  if (wsService) wsService.stop();
+  if (httpServer) httpServer.close();
 }
 
 function setupProcessHandlers(): void {
-  // Cleanup on ANY exit (catches process.exit, crashes, etc.)
   process.on('exit', performCleanup);
-
-  // Handle graceful shutdown signals
   process.on('SIGTERM', gracefulShutdown);
   process.on('SIGINT', gracefulShutdown);
   process.on('SIGHUP', gracefulShutdown);
-  process.on('SIGUSR2', gracefulShutdown); // For nodemon
-
-  // When the MCP client disconnects, stdin closes — exit to avoid orphan processes
-  process.stdin.on('end', gracefulShutdown);
-  process.stdin.on('close', gracefulShutdown);
 }
 
-function startWebSocketService(): void {
-  wsService.start().catch((error) => {
-    // WebSocket errors are non-fatal - MCP can still work
-    logger.error('WebSocket service error (non-fatal):', error);
-  });
-}
-
-async function startMCPService(): Promise<void> {
-  await mcpService.start();
-}
-
-function handleStartupError(error: unknown): void {
-  logger.error('Failed to start MCP service (fatal):', error);
-  process.exit(1); // Will trigger cleanup via 'exit' event
-}
-
-async function startServices(): Promise<void> {
-  try {
-    // Start WebSocket in background (non-blocking)
-    startWebSocketService();
-
-    // Start MCP service (critical - must succeed)
-    await startMCPService();
-
-    logger.info('👆 DOM Pointer MCP started! Ready to point at elements.');
-  } catch (error) {
-    handleStartupError(error);
-  }
-}
-
-async function start(options: { port: number }) {
-  // Initialize services
-  initializeServices(options.port);
-
-  // Setup
+async function start(options: { port: number }): Promise<void> {
+  initializeServices();
   setupMessageHandler();
   setupProcessHandlers();
+  wsService.start();
 
-  // Start services
-  await startServices();
+  // 端口占用即退出：daemon 是单例，不再做 leader/follower 竞选。
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      logger.error(`Port ${options.port} already in use — another daemon is running. Exiting.`);
+      process.exit(3);
+    }
+    logger.error('Daemon server error (fatal):', err);
+    process.exit(1);
+  });
+
+  httpServer.listen(options.port, '127.0.0.1', () => {
+    logger.info(`👆 DOM Pointer daemon on http://127.0.0.1:${options.port} (ws: /ws)`);
+  });
 }
 
 export default start;

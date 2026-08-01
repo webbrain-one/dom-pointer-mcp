@@ -4,7 +4,7 @@ import {
   ElementPosition,
 } from '@jd/iram-dom-pointer-shared/types';
 import { ProcessedPointedDOMElement, ProcessedPointedSelection } from '../types';
-import { extractFromHTML, generateSelector } from '../utils/dom-extractor';
+import { parseOpenTag, generateSelector } from '../utils/dom-extractor';
 import { formatLocalTimestamp } from '../utils/time';
 import logger from '../logger';
 
@@ -31,7 +31,7 @@ export default class ElementProcessor {
   }
 
   private processSingleRaw(raw: RawPointedDOMElement): ProcessedPointedDOMElement {
-    const { element, warnings } = extractFromHTML(raw.outerHTML);
+    const { element, warnings } = parseOpenTag(raw.outerHTML);
     const allWarnings: string[] = [...warnings];
 
     let tagName = 'UNKNOWN';
@@ -45,11 +45,11 @@ export default class ElementProcessor {
     if (element) {
       try {
         tagName = element.tagName || 'UNKNOWN';
-        id = element.id || undefined;
-        classes = element.classList ? Array.from(element.classList.values()) : [];
-        attributes = element.attributes ? this.getAttributes(element) : {};
-        innerText = raw.textSnapshots?.visible ?? element.textContent ?? '';
-        textContent = raw.textSnapshots?.full ?? element.textContent ?? undefined;
+        id = element.id;
+        classes = element.classes;
+        attributes = element.attributes;
+        innerText = raw.textSnapshots?.visible ?? '';
+        textContent = raw.textSnapshots?.full ?? undefined;
         selector = raw.selector || generateSelector(element);
       } catch (err) {
         allWarnings.push(`Element extraction failed: ${(err as Error).message}`);
@@ -80,14 +80,6 @@ export default class ElementProcessor {
     }
 
     return processed;
-  }
-
-  private getAttributes(element: Element): Record<string, string> {
-    const attrs: Record<string, string> = {};
-    Array.from(element.attributes).forEach((attr) => {
-      attrs[attr.name] = attr.value;
-    });
-    return attrs;
   }
 
   private getPosition(rect?: DOMRect): ElementPosition {

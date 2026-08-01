@@ -1,13 +1,19 @@
+import type { Server as HttpServer, IncomingMessage } from 'http';
 import { WebSocketServer } from 'ws';
 import { PointerMessage, PointerMessageType } from '@jd/iram-dom-pointer-shared/types';
-import { config } from '../config';
 import logger from '../logger';
-import { sleep } from '../utils';
-import parsePort from '../utils/port';
 
-// WebSocket constants
-const WEBSOCKET_RETRY_INTERVAL = 5000; // 5 seconds
 const EXTENSION_KEEPALIVE_INTERVAL = 10000;
+
+// WS 只接受扩展（chrome-extension://）与本机 iramcli（无 Origin 头）的连入，
+// 拒绝网页发起的 ws 连接——浏览器不对 WebSocket 做 CORS，恶意页面可连 ws://
+// 冒充扩展，故在 upgrade 前按 Origin 校验（与 HTTP 侧 CSRF 防护一致）。
+function verifyWsOrigin(req: IncomingMessage): boolean {
+  const { origin } = req.headers;
+  if (!origin) return true;
+  const value = Array.isArray(origin) ? origin[0] : origin;
+  return typeof value === 'string' && value.startsWith('chrome-extension://');
+}
 
 type MessageResponder = (type: string, data: any) => void;
 type MessageHandler = (
@@ -31,9 +37,7 @@ type ConnectionMessageHandler = (
 export default class WebSocketService {
   private wss: WebSocketServer | null = null;
 
-  private isLeader = false;
-
-  private port: number;
+  private httpServer: HttpServer;
 
   private messageHandler: MessageHandler | null = null;
 
@@ -45,8 +49,12 @@ export default class WebSocketService {
 
   private keepAliveTimer: NodeJS.Timeout | null = null;
 
-  constructor(port: string | number = config.websocket.port) {
-    this.port = parsePort(port);
+  constructor(httpServer: HttpServer) {
+    this.httpServer = httpServer;
+  }
+
+  public hasExtension(): boolean {
+    return this.pickLiveExtensionSocket() !== null;
   }
 
   public registerMessageHandler(handler: MessageHandler): void {
@@ -110,59 +118,13 @@ export default class WebSocketService {
     return true;
   }
 
-  public async start(): Promise<void> {
-    return this.campaignForLeadership();
-  }
-
-  private async campaignForLeadership(): Promise<void> {
-    let announcedFollower = false;
-    while (!this.isLeader) {
-      try {
-        this.wss = new WebSocketServer({ port: this.port });
-        this.setupHandlers();
-        await this.waitForListening();
-        this.isLeader = true;
-        if (announcedFollower) {
-          logger.info(`🎯 Took over WebSocket server on :${this.port} (previous leader exited)`);
-        } else {
-          logger.info(`🎯 WebSocket server listening on :${this.port} (leader)`);
-        }
-      } catch (err) {
-        // Clean up failed attempt
-        this.stop();
-
-        const error = err as NodeJS.ErrnoException;
-        if (error.code === 'EADDRINUSE') {
-          if (!announcedFollower) {
-            logger.info(
-              `ℹ️  Port ${this.port} is already used by another dom-pointer instance — `
-              + 'this is fine. MCP requests will be answered from the shared state file. '
-              + 'Will take over WebSocket if the current leader exits.',
-            );
-            announcedFollower = true;
-          } else {
-            logger.debug('Still follower; leader still holds the port');
-          }
-          await sleep(WEBSOCKET_RETRY_INTERVAL);
-        } else {
-          logger.error('Failed to start WebSocket server:', err);
-          throw err;
-        }
-      }
-    }
-  }
-
-  private setupHandlers(): void {
-    if (!this.wss) return;
-
-    this.wss.on('connection', this.handleConnection.bind(this));
-  }
-
-  private async waitForListening(): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      this.wss!.on('listening', resolve);
-      this.wss!.on('error', reject);
+  public start(): void {
+    this.wss = new WebSocketServer({
+      server: this.httpServer,
+      path: '/ws',
+      verifyClient: (info: { req: IncomingMessage }) => verifyWsOrigin(info.req),
     });
+    this.wss.on('connection', this.handleConnection.bind(this));
   }
 
   private handleConnection(ws: any): void {
@@ -212,16 +174,11 @@ export default class WebSocketService {
     logger.info('👆 Browser extension disconnected from WebSocket server');
   }
 
-  public isLeaderInstance(): boolean {
-    return this.isLeader;
-  }
-
   public stop(): void {
     this.stopExtensionKeepAlive();
     if (this.wss) {
       this.wss.close();
       this.wss = null;
     }
-    this.isLeader = false;
   }
 }

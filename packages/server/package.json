@@ -8,25 +8,16 @@
     "directory": "packages/server"
   },
   "type": "module",
-  "bin": {
-    "dom-pointer": "dist/cli.cjs"
-  },
   "scripts": {
     "build": "pnpm clean && esbuild src/cli.ts --outfile=dist/cli.cjs --format=cjs --bundle --platform=node --target=node20 --sourcemap --define:DOM_POINTER_VERSION=\\\"$npm_package_version\\\" && pnpm bundle-extension",
     "bundle-extension": "rm -rf extension && cp -r ../chrome-extension/dist extension",
-    "dev": "tsx watch src/cli.ts start",
+    "dev": "tsx watch src/cli.ts",
     "clean": "rm -rf dist extension",
     "typecheck": "tsc --noEmit",
-    "link:global": "pnpm build && pnpm link --global",
-    "build:start": "node dist/cli.cjs start",
     "build:cli": "node dist/cli.cjs",
     "test": "jest"
   },
   "dependencies": {
-    "@inquirer/prompts": "^7.10.1",
-    "@modelcontextprotocol/sdk": "^0.5.0",
-    "commander": "^11.1.0",
-    "node-html-parser": "^7.0.1",
     "ws": "^8.16.0"
   },
   "devDependencies": {
