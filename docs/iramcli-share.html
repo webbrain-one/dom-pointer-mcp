@@ -511,7 +511,7 @@ iramcli <domain> status      # 单域查看登录态"></pre>
 
     <div class="callout big">
       <div class="k">设计原则</div>
-      <div class="quote">iramcli 是京东科技多功能<em>原子</em> CLI。<br>「CLI 只做<em>原子能力</em>，业务 / 环境语义交给 <em>skill 编排</em>」，核心零第三方依赖。</div>
+      <div class="quote">iramcli 是京东科技智能风险资管部门的多功能<em>原子</em> CLI。<br>「CLI 只做<em>原子能力</em>，业务 / 环境语义交给 <em>skill 编排</em>」，核心零第三方依赖。</div>
     </div>
 
     <h3>12 大功能域 · 120+ 子命令</h3>
@@ -605,30 +605,45 @@ iramcli <domain> status      # 单域查看登录态"></pre>
     <div class="plain">仓库自带一键演示脚本，顺序演示全部域，也能只演一个域、或清理演示产物。</div>
     <div class="term">
       <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — demo.sh</div><button class="copy">复制</button></div>
-      <pre data-code="bash scripts/demo.sh                 # 顺序演示全部域
+      <pre data-code="bash scripts/demo.sh                 # 顺序演示全部域（12 段）
 bash scripts/demo.sh jes            # 只演示单个域
 bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
     </div>
 
-    <h3>演示约定（通俗版）</h3>
-    <div class="grid g2">
-      <div class="card"><div class="num">读操作</div><h4>真跑，看真实输出</h4><p>输出耗时（毫秒级计时的紫色 ⏱），看真实响应。</p></div>
-      <div class="card"><div class="num">写操作</div><h4>只列命令不执行</h4><p>绿色 <code class="inl">$</code> 回显 + 蓝色注释，安全演示。</p></div>
-      <div class="card"><div class="num">joyspace 例外</div><h4>读+写全真跑</h4><p>自建文档/文件夹/多维表格 → 复制/移动/收藏/导出 → 完事 delete+purge 清理干净。</p></div>
-      <div class="card"><div class="num">登录降级</div><h4>不中断整场</h4><p>每段开头先查登录态，没登录自动降级为「只列命令」。</p></div>
+    <h3>几个经典示例（真实命令）</h3>
+    <div class="plain">读操作真跑看输出、写操作只列不执行；下面挑几条最能说明「原子命令怎么用」的：</div>
+
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db — 查数据源 / 查表</div><button class="copy">复制</button></div>
+      <pre data-code='# 按关键字找个微相关库
+iramcli db list-ds --query mob
+
+# 查坐席绑定的个微账号（--json 给 skill 消费）
+iramcli db query --ds urge_cloud_flow_new --json \
+  --sql "SELECT owner_wxid, wx_alias, device_id FROM mob_swechat_user_bind WHERE cui_user_account=&apos;lizhenhua&apos; AND bind_status=1"'></pre>
     </div>
 
-    <h4>覆盖 12 段</h4>
-    <div class="chips">
-      <span class="chip"><b>1</b> db 登录态</span><span class="chip"><b>2</b> db</span><span class="chip"><b>3</b> jes</span>
-      <span class="chip"><b>4</b> logbook</span><span class="chip"><b>5</b> ducc</span><span class="chip"><b>6</b> pmp</span>
-      <span class="chip"><b>7</b> xingyun</span><span class="chip"><b>8</b> easyjob</span><span class="chip"><b>9</b> browser</span>
-      <span class="chip"><b>10</b> daemon</span><span class="chip"><b>11</b> pointed</span><span class="chip"><b>12</b> joyspace</span>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">jes — ES 聊天记录只算命中量</div><button class="copy">复制</button></div>
+      <pre data-code='iramcli jes query --cluster-id 1793 --index index_swechat_record_pre_202607 \
+  --query &apos;{"size":0,"track_total_hits":true,"query":{"term":{"ownerWxid":"wxid_veff4r52uh3o22"}}}&apos;'></pre>
+    </div>
+
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">logbook — 历史日志检索 + 排噪</div><button class="copy">复制</button></div>
+      <pre data-code='# 完全匹配关键字，--exclude 去掉噪声行
+iramcli logbook grep "swxLogin" --app ccs-mob-rpa-mq \
+  --mode history --exclude "MsgResultConsumer" --hours 2 --limit 5'></pre>
+    </div>
+
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">pointed — 取回浏览器圈选的元素</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli pointed get --json     # /pointed skill 底层就是这条"></pre>
     </div>
 
     <div class="plain">
-      <b>亮点</b>：彩色分区输出；<em>动态从上一个命令的 <code class="inl">--json</code> 结果取参数</em>——
-      比如从 groups 里挑预发分组、从 ducc list 取第一个 key 再读它的 value。
+      <b>亮点</b>：所有命令支持 <code class="inl">--json</code>，<em>脚本能动态从上一条 <code class="inl">--json</code> 结果取参数</em>——
+      比如从 <code class="inl">db query</code> 拿到 wxid，再喂给 <code class="inl">jes query</code> 查聊天量。
       这就是「<b>CLI 原子 + 脚本/skill 编排</b>」最直观的体现。
     </div>
 
@@ -648,8 +663,13 @@ bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
 
     <div class="plain">
       <b>背景</b>：swx = swechat = <em>个人微信业务（个微）</em>，横跨 6 个应用多段链路。
-      <code class="inl">swx</code> 这个 skill 把「业务语义」（查哪张表、哪个 ES 索引、哪个应用日志、哪个 DUCC namespace）沉淀好，
-      让 AI 用 iramcli 一个 CLI 打通五大能力域：<em>DB / ES 聊天记录 / 日志 / 配置 / 部署</em>。
+      这一场实战正好把三层职责摆清楚：
+    </div>
+
+    <div class="grid g3">
+      <div class="card"><div class="num">① 纯 API</div><h4>做成原子命令</h4><p>能靠 REST/SQL/ES 拿到的（查表、查聊天、查日志、查配置、部署）→ <code class="inl">iramcli</code> 原子命令。</p></div>
+      <div class="card"><div class="num">② 碰 DOM</div><h4>走扩展</h4><p>必须渲染页面 / 模拟点击 / 读 iframe 的（驱动云催个微窗口发消息）→ <code class="inl">iramcli browser</code> 经扩展驱动真实浏览器。</p></div>
+      <div class="card"><div class="num">③ 语义流程</div><h4>留给 skill</h4><p>「查哪张表 / 哪个 ES 索引 / 哪个应用日志 / 默认预发」这些业务语义 → <code class="inl">swx</code> skill 沉淀，编排上面两层。</p></div>
     </div>
 
     <div class="callout red">
@@ -657,7 +677,8 @@ bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
       <p style="margin:0">SWX 是<strong>个人微信</strong>，<strong>不是企微</strong>。企微是 <code class="inl">ccs_wechat_workspace</code>，不在本 skill。</p>
     </div>
 
-    <h3>场景：坐席反馈「个微消息收发异常」</h3>
+    <h3>① 纯 API 层 · 一次消息异常怎么排查</h3>
+    <div class="plain">坐席反馈「个微消息收发异常」——全程只用只读原子命令，从绑定关系一路查到日志与环境：</div>
 
     <div class="flow">
       <div class="step"><div class="no">1</div><div class="body"><div class="st">补齐登录态</div>
@@ -698,9 +719,30 @@ iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></
       </div></div>
     </div>
 
+    <h3>② 扩展层 · 纯 API 够不到时，驱动真实浏览器</h3>
+    <div class="plain">
+      查到问题后若要<em>复现</em>——在云催个微窗口里真发一条消息、点开某个联系人——这类<b>必须渲染页面、模拟点击</b>的动作 REST 做不了，
+      交给 <code class="inl">iramcli browser</code> 经 dom-pointer 扩展驱动你已登录的浏览器：
+    </div>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">browser — 驱动云催个微窗口</div><button class="copy">复制</button></div>
+      <pre data-code='iramcli browser newtab https://clourge.jd.com/#/dashboard/myWorkbench
+iramcli browser click ".swechat-entry"          # 点开微信入口
+iramcli browser type "textarea.swx-textarea" "你好"
+iramcli browser click "button.swx-send-btn"     # 发送
+iramcli browser screenshot --path /tmp/after-send.png'></pre>
+    </div>
+    <div class="plain">选区反向也走同一座桥：浏览器里 <b>Option+Click</b> 圈选元素 + 写 note → <code class="inl">iramcli pointed get</code> 拿到 selector / 组件源文件 / 截图，AI 直接改代码。</div>
+
+    <h3>③ skill 层 · 把业务语义沉淀成编排</h3>
+    <div class="plain">
+      上面每条命令的<em>参数</em>（哪个 ds、哪个 cluster-id、哪个 index、哪个 app、默认预发）都是业务知识——
+      <code class="inl">swx</code> skill 把它们记下来，让 AI 只需说「查这个坐席的个微消息」，就自动展开成上面的原子命令链。
+    </div>
+
     <div class="callout big red">
       <div class="k">核心 Take-away · 编排哲学</div>
-      <div class="quote">skill 记<em>业务</em>（哪张表 / 哪个索引 / 哪个应用 / 哪个 namespace、默认预发），<br>iramcli 出<em>原子能力</em>，<code class="inl" style="font-size:.7em">--json</code> 是两者之间<em>稳定的契约</em>。</div>
+      <div class="quote">能纯 API 做的，做成<em>原子命令</em>；<br>必须碰 DOM / 渲染的，走<em>扩展</em>；<br>语义和流程，留给 <em>skill</em>。<br><code class="inl" style="font-size:.7em">--json</code> 是三层之间<em>稳定的契约</em>。</div>
     </div>
 
     <h4>注意事项</h4>
