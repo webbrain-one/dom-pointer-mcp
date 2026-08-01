@@ -27,8 +27,8 @@ export interface ExtensionConfig {
     // Absolute path the server writes cookies to. Empty = server default (~/.iramcli/cookies.json).
     cookiePath: string;
   };
-  // 浏览器自动化保活开关。开启后使用 chrome.alarms + WS keep-alive 常驻连接，
-  // 让 server 能随时下发 BROWSER_CMD；关闭（默认）时走原来的 10s idle 断开机制。
+  // 浏览器自动化保活：默认常开（chrome.alarms + WS keep-alive 常驻连接），
+  // 让 server 能随时下发 BROWSER_CMD。字段保留以便将来需要时可再加回开关。
   browserAutomation: {
     enabled: boolean;
   };
@@ -53,11 +53,11 @@ const config: ExtensionConfig = {
     modifierKey: 'Alt',
   },
   cookieSync: {
-    enabled: false,
+    enabled: true,
     cookiePath: '',
   },
   browserAutomation: {
-    enabled: false,
+    enabled: true,
   },
 };
 

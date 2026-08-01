@@ -2,6 +2,7 @@ import defaultConfig, { ExtensionConfig, ModifierKey, Locale } from '../utils/co
 import { getModifierLabel } from '../utils/platform';
 import logger from '../utils/logger';
 import ConfigStorageService from './config-storage-service';
+import { ElementSenderService } from './element-sender-service';
 import { checkReachability, ReachabilityState } from './server-reachability-service';
 import { checkExtensionUpdate, UpdateCheckResult } from './update-check-service';
 import { buildInstallPrompt } from '../utils/install-prompt';
@@ -18,15 +19,27 @@ export default class PopupManagerService {
 
   private showHistoryDrawerInput: HTMLInputElement;
 
-  private cookieSyncInput: HTMLInputElement;
+  private mainView: HTMLElement;
 
-  private browserAutomationInput: HTMLInputElement;
+  private cookieView: HTMLElement;
 
-  private automationDot: HTMLButtonElement;
+  private cookieConfigBtn: HTMLButtonElement;
 
-  // Remembers the loaded cookieSync state so popup save preserves cookiePath
-  // (edited on the dedicated config page, not here) and can detect OFF→ON.
-  private loadedCookieSync = { enabled: false, cookiePath: '' };
+  private cookieBackBtn: HTMLButtonElement;
+
+  private cookiePathInput: HTMLInputElement;
+
+  private csSaveBtn: HTMLButtonElement;
+
+  private csResetBtn: HTMLButtonElement;
+
+  private csBanner: HTMLElement;
+
+  private csPathWarning: HTMLElement;
+
+  private csDomains: HTMLUListElement;
+
+  private defaultCookiePath = '~/.iramcli/cookies.json';
 
   private portInput: HTMLInputElement;
 
@@ -73,9 +86,16 @@ export default class PopupManagerService {
     this.clearAfterSendInput = document.getElementById('clearAfterSend') as HTMLInputElement;
     this.captureScreenshotInput = document.getElementById('captureScreenshot') as HTMLInputElement;
     this.showHistoryDrawerInput = document.getElementById('showHistoryDrawer') as HTMLInputElement;
-    this.cookieSyncInput = document.getElementById('cookieSync') as HTMLInputElement;
-    this.browserAutomationInput = document.getElementById('browserAutomation') as HTMLInputElement;
-    this.automationDot = document.getElementById('automationDot') as HTMLButtonElement;
+    this.mainView = document.getElementById('mainView') as HTMLElement;
+    this.cookieView = document.getElementById('cookieView') as HTMLElement;
+    this.cookieConfigBtn = document.getElementById('cookieConfigBtn') as HTMLButtonElement;
+    this.cookieBackBtn = document.getElementById('cookieBackBtn') as HTMLButtonElement;
+    this.cookiePathInput = document.getElementById('cookiePath') as HTMLInputElement;
+    this.csSaveBtn = document.getElementById('csSaveBtn') as HTMLButtonElement;
+    this.csResetBtn = document.getElementById('csResetBtn') as HTMLButtonElement;
+    this.csBanner = document.getElementById('csBanner') as HTMLElement;
+    this.csPathWarning = document.getElementById('csPathWarning') as HTMLElement;
+    this.csDomains = document.getElementById('csDomains') as HTMLUListElement;
     this.portInput = document.getElementById('port') as HTMLInputElement;
     this.triggerKeySelect = document.getElementById('triggerKey') as HTMLSelectElement;
     this.localeSelect = document.getElementById('locale') as HTMLSelectElement;
@@ -109,8 +129,14 @@ export default class PopupManagerService {
     document.getElementById('clearAfterSendLabel')!.textContent = t('popup.clearAfterSend');
     document.getElementById('captureScreenshotLabel')!.textContent = t('popup.captureScreenshot');
     document.getElementById('showHistoryDrawerLabel')!.textContent = t('popup.showHistoryDrawer');
-    document.getElementById('cookieSyncLabel')!.textContent = t('popup.cookieSync');
-    document.getElementById('browserAutomationLabel')!.textContent = t('popup.browserAutomation');
+    document.getElementById('cookieTitle')!.textContent = t('cookieSync.title');
+    document.getElementById('csIntro')!.textContent = t('cookieSync.intro');
+    document.getElementById('csPathLabel')!.textContent = t('cookieSync.pathLabel');
+    document.getElementById('csPathHint')!.textContent = t('cookieSync.pathHint');
+    this.csPathWarning.textContent = t('cookieSync.pathWarning');
+    document.getElementById('csDomainsLabel')!.textContent = t('cookieSync.domainsLabel');
+    this.csSaveBtn.textContent = t('cookieSync.save');
+    this.csResetBtn.textContent = t('cookieSync.reset');
     document.getElementById('triggerKeyLabel')!.textContent = t('popup.triggerKey');
     document.getElementById('triggerKeyHint')!.textContent = t('popup.triggerKeyHint');
     document.getElementById('portLabel')!.textContent = t('popup.port');
@@ -127,6 +153,8 @@ export default class PopupManagerService {
     this.checkUpdateBtn.setAttribute('aria-label', t('popup.checkUpdate'));
     this.aboutLink.title = t('popup.aboutTitle');
     this.aboutLink.setAttribute('aria-label', t('popup.aboutTitle'));
+    this.cookieConfigBtn.title = t('cookieSync.title');
+    this.cookieConfigBtn.setAttribute('aria-label', t('cookieSync.title'));
   }
 
   private populateTriggerKeyOptions(): void {
@@ -144,8 +172,14 @@ export default class PopupManagerService {
     this.resetBtn.addEventListener('click', () => this.resetToDefaults());
     this.recheckBtn.addEventListener('click', () => this.checkServer());
     this.copyDaemonBtn.addEventListener('click', () => this.copyDaemonCommand());
-    this.automationDot.addEventListener('click', () => this.reconnectAutomation());
-    this.browserAutomationInput.addEventListener('change', () => this.refreshAutomationDot());
+    this.cookieConfigBtn.addEventListener('click', () => this.openCookieView());
+    this.cookieBackBtn.addEventListener('click', () => this.closeCookieView());
+    this.cookiePathInput.addEventListener('input', () => this.updatePathWarning());
+    this.csSaveBtn.addEventListener('click', () => this.saveCookieConfig());
+    this.csResetBtn.addEventListener('click', () => {
+      this.cookiePathInput.value = this.defaultCookiePath;
+      this.updatePathWarning();
+    });
     this.checkUpdateBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       this.checkForUpdates();
@@ -165,15 +199,11 @@ export default class PopupManagerService {
       this.clearAfterSendInput.checked = config.behavior.clearAfterSend;
       this.captureScreenshotInput.checked = config.behavior.captureScreenshot;
       this.showHistoryDrawerInput.checked = config.behavior.showHistoryDrawer;
-      this.cookieSyncInput.checked = config.cookieSync.enabled;
-      this.loadedCookieSync = { ...config.cookieSync };
-      this.browserAutomationInput.checked = config.browserAutomation.enabled;
       this.portInput.value = config.websocket.port.toString();
       this.triggerKeySelect.value = config.trigger.modifierKey;
       this.localeSelect.value = config.locale;
       this.checkServer();
       this.checkConflict(config.trigger.modifierKey);
-      this.refreshAutomationDot();
     } catch (error) {
       this.showStatus(t('popup.loadError'), 'error');
       logger.error('Error loading config:', error);
@@ -189,6 +219,10 @@ export default class PopupManagerService {
       }
 
       const newLocale = this.localeSelect.value as Locale;
+
+      // cookieSync / browserAutomation 已无 UI 开关，默认恒开；cookiePath 由 cookie
+      // 配置视图单独维护，此处从已存配置原样保留，避免主界面保存把它覆盖掉。
+      const existing = await ConfigStorageService.load();
 
       const config: ExtensionConfig = {
         enabled: this.enabledInput.checked,
@@ -209,11 +243,11 @@ export default class PopupManagerService {
           modifierKey: this.triggerKeySelect.value as ModifierKey,
         },
         cookieSync: {
-          enabled: this.cookieSyncInput.checked,
-          cookiePath: this.loadedCookieSync.cookiePath, // edited on config page
+          enabled: true,
+          cookiePath: existing.cookieSync.cookiePath,
         },
         browserAutomation: {
-          enabled: this.browserAutomationInput.checked,
+          enabled: true,
         },
       };
 
@@ -224,13 +258,6 @@ export default class PopupManagerService {
 
       this.showStatus(t('popup.savedSuccess'), 'success');
       this.checkServer();
-
-      // Turning cookie sync ON opens the dedicated config page.
-      const turnedOn = this.cookieSyncInput.checked && !this.loadedCookieSync.enabled;
-      this.loadedCookieSync = { ...config.cookieSync };
-      if (turnedOn) {
-        chrome.tabs.create({ url: chrome.runtime.getURL('cookie-sync.html') });
-      }
     } catch (error) {
       this.showStatus(t('popup.saveError'), 'error');
       logger.error('Error saving config:', error);
@@ -316,33 +343,76 @@ export default class PopupManagerService {
     }
   }
 
-  private refreshAutomationDot(): void {
-    if (!this.browserAutomationInput.checked) {
-      this.automationDot.hidden = true;
+  private async openCookieView(): Promise<void> {
+    this.mainView.hidden = true;
+    this.cookieView.hidden = false;
+    await this.loadCookieConfig();
+  }
+
+  private closeCookieView(): void {
+    this.cookieView.hidden = true;
+    this.mainView.hidden = false;
+  }
+
+  private renderDomains(domains: string[]): void {
+    this.csDomains.innerHTML = '';
+    this.csDomains.classList.remove('cs-empty');
+    if (!domains.length) {
+      this.csDomains.classList.add('cs-empty');
+      const li = document.createElement('li');
+      li.textContent = '—';
+      this.csDomains.appendChild(li);
       return;
     }
-    this.automationDot.hidden = false;
-    chrome.runtime.sendMessage({ type: 'GET_AUTOMATION_STATUS' }, (resp) => {
-      const connected = !chrome.runtime.lastError && resp && resp.connected;
-      this.setAutomationDot(!!connected);
+    domains.forEach((d) => {
+      const li = document.createElement('li');
+      li.textContent = d;
+      this.csDomains.appendChild(li);
     });
   }
 
-  private setAutomationDot(connected: boolean): void {
-    this.automationDot.classList.toggle('connected', connected);
-    this.automationDot.title = connected
-      ? t('popup.automationConnected')
-      : t('popup.automationDisconnected');
+  private updatePathWarning(): void {
+    const current = this.cookiePathInput.value.trim();
+    this.csPathWarning.hidden = current === '' || current === this.defaultCookiePath;
   }
 
-  private reconnectAutomation(): void {
-    if (this.automationDot.classList.contains('connected')) return;
-    this.setAutomationDot(false);
-    this.automationDot.title = t('popup.serverChecking');
-    chrome.runtime.sendMessage({ type: 'RECONNECT_AUTOMATION' }, (resp) => {
-      const connected = !chrome.runtime.lastError && resp && resp.connected;
-      this.setAutomationDot(!!connected);
-    });
+  private async loadCookieConfig(): Promise<void> {
+    const config = await ConfigStorageService.load();
+    this.cookiePathInput.value = config.cookieSync.cookiePath || '';
+    this.cookiePathInput.placeholder = this.defaultCookiePath;
+    const { port } = config.websocket;
+    const sender = new ElementSenderService();
+    try {
+      const info = await sender.requestCookieConfig(port);
+      this.defaultCookiePath = info.defaultCookiePath || this.defaultCookiePath;
+      this.cookiePathInput.placeholder = this.defaultCookiePath;
+      if (!this.cookiePathInput.value) this.cookiePathInput.value = this.defaultCookiePath;
+      this.renderDomains(info.syncDomains);
+      this.csBanner.hidden = true;
+      if (!info.iramcliInstalled) {
+        this.csBanner.textContent = t('cookieSync.iramcliMissing');
+        this.csBanner.hidden = false;
+      }
+    } catch (err) {
+      logger.warn('Cookie config request failed:', (err as Error).message);
+      this.csBanner.textContent = t('cookieSync.serverUnreachable', { port });
+      this.csBanner.hidden = false;
+      if (!this.cookiePathInput.value) this.cookiePathInput.value = this.defaultCookiePath;
+      this.renderDomains([]);
+    }
+    this.updatePathWarning();
+  }
+
+  private async saveCookieConfig(): Promise<void> {
+    try {
+      const raw = this.cookiePathInput.value.trim();
+      const cookiePath = raw === this.defaultCookiePath ? '' : raw;
+      await ConfigStorageService.update({ cookieSync: { enabled: true, cookiePath } });
+      this.showStatus(t('cookieSync.saved'), 'success');
+    } catch (err) {
+      logger.error('Save cookie sync config failed:', err);
+      this.showStatus(t('cookieSync.saveError'), 'error');
+    }
   }
 
   private setStatus(state: ReachabilityState, text: string): void {

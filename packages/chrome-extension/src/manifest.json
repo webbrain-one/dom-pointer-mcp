@@ -17,7 +17,6 @@
     "default_title": "DOM Pointer MCP Settings",
     "default_icon": "icon.png"
   },
-  "options_page": "cookie-sync.html",
   "content_scripts": [
     {
       "matches": [
