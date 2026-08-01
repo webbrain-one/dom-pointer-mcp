@@ -3,7 +3,7 @@ import { getModifierLabel } from '../utils/platform';
 import logger from '../utils/logger';
 import ConfigStorageService from './config-storage-service';
 import { checkReachability, ReachabilityState } from './server-reachability-service';
-import { checkExtensionUpdate, UpdateCheckResult, UpdateChannel } from './update-check-service';
+import { checkExtensionUpdate, UpdateCheckResult } from './update-check-service';
 import { buildInstallPrompt } from '../utils/install-prompt';
 import { t, setLocale, getLocale } from '../i18n';
 
@@ -56,13 +56,11 @@ export default class PopupManagerService {
 
   private updateText: HTMLElement;
 
-  private updateLink: HTMLAnchorElement;
+  private updateCopyCmdBtn: HTMLButtonElement;
+
+  private updateInstallCommand = '';
 
   private checkUpdateBtn: HTMLButtonElement;
-
-  private updateMenu: HTMLElement;
-
-  private updateMenuItems: HTMLButtonElement[];
 
   private copyInstallBtn: HTMLButtonElement;
 
@@ -90,12 +88,8 @@ export default class PopupManagerService {
     this.recheckBtn = document.getElementById('recheckBtn') as HTMLButtonElement;
     this.updateStatus = document.getElementById('updateStatus') as HTMLElement;
     this.updateText = document.getElementById('updateText') as HTMLElement;
-    this.updateLink = document.getElementById('updateLink') as HTMLAnchorElement;
+    this.updateCopyCmdBtn = document.getElementById('updateCopyCmdBtn') as HTMLButtonElement;
     this.checkUpdateBtn = document.getElementById('checkUpdateBtn') as HTMLButtonElement;
-    this.updateMenu = document.getElementById('updateMenu') as HTMLElement;
-    this.updateMenuItems = Array.from(
-      this.updateMenu.querySelectorAll<HTMLButtonElement>('.update-menu-item'),
-    );
     this.copyInstallBtn = document.getElementById('copyInstallBtn') as HTMLButtonElement;
     this.titleEl = document.getElementById('title') as HTMLElement;
 
@@ -127,9 +121,6 @@ export default class PopupManagerService {
     this.copyInstallBtn.setAttribute('aria-label', t('popup.copyInstall'));
     this.checkUpdateBtn.title = t('popup.checkUpdate');
     this.checkUpdateBtn.setAttribute('aria-label', t('popup.checkUpdate'));
-    document.getElementById('updateChannelAuto')!.textContent = t('popup.updateChannelAuto');
-    document.getElementById('updateChannelStore')!.textContent = t('popup.updateChannelStore');
-    document.getElementById('updateChannelGithub')!.textContent = t('popup.updateChannelGithub');
     this.aboutLink.title = t('popup.aboutTitle');
     this.aboutLink.setAttribute('aria-label', t('popup.aboutTitle'));
   }
@@ -152,22 +143,9 @@ export default class PopupManagerService {
     this.browserAutomationInput.addEventListener('change', () => this.refreshAutomationDot());
     this.checkUpdateBtn.addEventListener('click', (event) => {
       event.stopPropagation();
-      this.toggleUpdateMenu();
+      this.checkForUpdates();
     });
-    this.updateMenuItems.forEach((item) => {
-      item.addEventListener('click', () => {
-        const channel = (item.dataset.channel as UpdateChannel) || 'auto';
-        this.closeUpdateMenu();
-        this.checkForUpdates(channel);
-      });
-    });
-    document.addEventListener('click', (event) => {
-      if (this.updateMenu.hidden) return;
-      const target = event.target as Node;
-      if (!this.updateMenu.contains(target) && !this.checkUpdateBtn.contains(target)) {
-        this.closeUpdateMenu();
-      }
-    });
+    this.updateCopyCmdBtn.addEventListener('click', () => this.copyUpdateCommand());
     this.copyInstallBtn.addEventListener('click', () => this.copyInstallPrompt());
   }
 
@@ -382,32 +360,29 @@ export default class PopupManagerService {
   }
 
   /**
-   * Check extension updates via Chrome Web Store and/or GitHub Releases.
+   * Check extension updates against the npm intranet registry.
    * @author zgx
    */
-  private toggleUpdateMenu(): void {
-    if (this.updateMenu.hidden) {
-      this.updateMenu.hidden = false;
-      this.checkUpdateBtn.setAttribute('aria-expanded', 'true');
-    } else {
-      this.closeUpdateMenu();
+  private async copyUpdateCommand(): Promise<void> {
+    if (!this.updateInstallCommand) return;
+    try {
+      await navigator.clipboard.writeText(this.updateInstallCommand);
+      this.showStatus(t('popup.copyInstallSuccess'), 'success');
+    } catch (error) {
+      this.showStatus(t('popup.copyInstallFailed'), 'error');
+      logger.error('Error copying update command:', error);
     }
   }
 
-  private closeUpdateMenu(): void {
-    this.updateMenu.hidden = true;
-    this.checkUpdateBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  private async checkForUpdates(channel: UpdateChannel = 'auto'): Promise<void> {
+  private async checkForUpdates(): Promise<void> {
     this.checkUpdateBtn.disabled = true;
     this.updateStatus.hidden = false;
     this.updateStatus.className = 'update-status checking';
     this.updateText.textContent = t('popup.updateChecking');
-    this.updateLink.hidden = true;
+    this.updateCopyCmdBtn.hidden = true;
 
     try {
-      const result = await checkExtensionUpdate(channel);
+      const result = await checkExtensionUpdate();
       this.renderUpdateResult(result);
     } catch (error) {
       this.updateStatus.hidden = false;
@@ -421,21 +396,18 @@ export default class PopupManagerService {
 
   private renderUpdateResult(result: UpdateCheckResult): void {
     this.updateStatus.hidden = false;
+    this.updateInstallCommand = result.installCommand || '';
 
     if (result.status === 'update-available') {
       this.updateStatus.className = 'update-status available';
-      this.updateText.textContent = result.messageKey === 'popup.updateCwsAvailable'
-        ? t('popup.updateCwsAvailable')
-        : t('popup.updateAvailable', {
-          latest: result.latestVersion || '',
-          current: result.currentVersion,
-        });
-      if (result.updateUrl) {
-        this.updateLink.hidden = false;
-        this.updateLink.href = result.updateUrl;
-        this.updateLink.textContent = result.channel === 'chrome-web-store'
-          ? t('popup.updateOpenStore')
-          : t('popup.updateOpen');
+      this.updateText.textContent = t('popup.updateAvailable', {
+        latest: result.latestVersion || '',
+        current: result.currentVersion,
+      });
+      if (result.installCommand) {
+        this.updateCopyCmdBtn.hidden = false;
+        this.updateCopyCmdBtn.textContent = t('popup.updateCopyCmd');
+        this.updateCopyCmdBtn.title = result.installCommand;
       }
       return;
     }
@@ -445,16 +417,12 @@ export default class PopupManagerService {
       this.updateText.textContent = result.detail
         ? `${t('popup.updateError')}: ${result.detail}`
         : t('popup.updateError');
-      this.updateLink.hidden = true;
+      this.updateCopyCmdBtn.hidden = true;
       return;
     }
 
-    this.updateStatus.className = result.status === 'throttled'
-      ? 'update-status'
-      : 'update-status ok';
-    this.updateText.textContent = result.status === 'throttled'
-      ? t('popup.updateThrottled')
-      : t('popup.updateUpToDate');
-    this.updateLink.hidden = true;
+    this.updateStatus.className = 'update-status ok';
+    this.updateText.textContent = t('popup.updateUpToDate');
+    this.updateCopyCmdBtn.hidden = true;
   }
 }
