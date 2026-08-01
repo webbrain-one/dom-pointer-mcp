@@ -361,6 +361,44 @@ NODE
 }
 
 # ============================================================
+# daemon —— dom-pointer 常驻服务（pointed 与 browser 共用）
+# ============================================================
+demo_daemon() {
+  c_title "daemon（dom-pointer 常驻服务生命周期）"
+  demo_run "启动 daemon（已在跑则复用；版本不符自动重启）" $JDT daemon start
+  demo_run "查看状态（pid / 端口 / 版本 / 扩展连接）"       $JDT daemon status
+  demo_run "查看日志尾部"                                   $JDT daemon logs --lines 10
+  c_note "stop/restart 为管理操作，此处仅列出，不执行以免打断 pointed 演示"
+  demo_list "$JDT daemon restart" "重启 daemon"
+  demo_list "$JDT daemon stop" "停止 daemon"
+}
+
+# ============================================================
+# pointed —— 取回浏览器 Option+Click 圈选的元素（/pointed skill 数据源）
+# ============================================================
+demo_pointed() {
+  c_title "pointed（取回浏览器圈选元素并执行 note）"
+  $JDT daemon start >/dev/null 2>&1
+  local has
+  has=$($JDT pointed get --json 2>/dev/null | python3 -c "import sys,json;print('yes' if json.load(sys.stdin).get('selection') else 'no')" 2>/dev/null)
+  if [ "$has" = "yes" ]; then
+    demo_run "取最新选区（默认详略）"       $JDT pointed get --json
+    demo_run "取最新选区（无文本 + 布局CSS）" $JDT pointed get 0 1 --json
+    demo_run "列出选区历史"                 $JDT pointed list --json
+  else
+    c_note "当前无选区。请在浏览器 Option+Click 圈选元素、写 note、按 Cmd/Ctrl+Enter，再重跑本段"
+    demo_list "$JDT pointed get --json" "取最新选区"
+    demo_list "$JDT pointed get 0 1 --json" "取最新选区（无文本 + 布局CSS）"
+    demo_list "$JDT pointed list --json" "列出选区历史"
+  fi
+  demo_list "$JDT pointed use <selectionId> --json" "按 id 取历史选区"
+  demo_list "$JDT pointed clear" "清理全部选区"
+  c_note "写操作仅列出："
+  demo_list "$JDT pointed install" "交互式为各 AI 工具铺 /pointed skill 并清旧 MCP"
+  demo_list "$JDT init" "一键：铺扩展 + 交互选 agent 铺 skill + 装 shell 补全"
+}
+
+# ============================================================
 # joyspace —— 云文档（读+写全真跑，自建闭环，结束清理）
 # ============================================================
 demo_joyspace() {
@@ -555,7 +593,7 @@ except Exception: print('')")
 # ============================================================
 # 主流程
 # ============================================================
-ALL_DOMAINS="auth db jes logbook ducc pmp xingyun easyjob browser joyspace"
+ALL_DOMAINS="auth db jes logbook ducc pmp xingyun easyjob browser daemon pointed joyspace"
 
 main() {
   local target="${1:-}"
