@@ -8,8 +8,7 @@ export const NPM_REGISTRY = INTRANET_REGISTRY;
 export const NPM_LATEST_URL = `${NPM_REGISTRY}/${NPM_PACKAGE_NAME}/latest`;
 
 // 更新可用时给用户复制的安装命令（带 @latest）。
-export const UPDATE_INSTALL_COMMAND =
-  `npm install -g ${NPM_PACKAGE_NAME}@latest --registry=${NPM_REGISTRY}`;
+export const UPDATE_INSTALL_COMMAND = `npm install -g ${NPM_PACKAGE_NAME}@latest --registry=${NPM_REGISTRY}`;
 
 export type UpdateStatus = 'up-to-date' | 'update-available' | 'error';
 

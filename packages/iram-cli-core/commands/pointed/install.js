@@ -71,9 +71,73 @@ function cleanupMcp(agent) {
   return false;
 }
 
-function runInstall(asJson) {
-  const ext = deployExtension();
-  const results = AGENTS.map((agent) => {
+// 交互式多选（raw-mode 键盘：↑↓ 移动 / 空格 勾选 / a 全选切换 / 回车 确认 / Ctrl-C 取消）。
+// 零依赖，仅用 Node 内置 readline + ANSI 原地重绘。仅在 TTY 下调用。
+function selectAgentsInteractive(agents) {
+  const readline = require('readline');
+  return new Promise((resolve, reject) => {
+    const checked = agents.map(() => false);
+    let cursor = 0;
+    let rendered = 0;
+
+    const render = () => {
+      if (rendered > 0) process.stdout.write(`\x1b[${rendered}A`);
+      const lines = [
+        '选择要铺设 /pointed skill 的 AI 工具（↑↓ 移动，空格 勾选，a 全选/全不选，回车 确认）：',
+        ...agents.map((ag, i) => {
+          const box = checked[i] ? '[x]' : '[ ]';
+          const pointer = i === cursor ? '›' : ' ';
+          return `${pointer} ${box} ${ag.name}`;
+        }),
+      ];
+      process.stdout.write(`${lines.map((l) => `\x1b[2K${l}`).join('\n')}\n`);
+      rendered = lines.length;
+    };
+
+    readline.emitKeypressEvents(process.stdin);
+    process.stdin.setRawMode(true);
+    process.stdin.resume();
+    render();
+
+    const cleanup = () => {
+      process.stdin.setRawMode(false);
+      process.stdin.pause();
+      process.stdin.removeListener('keypress', onKey);
+    };
+    const onKey = (_str, key) => {
+      if (!key) return;
+      if (key.name === 'up') { cursor = (cursor - 1 + agents.length) % agents.length; render(); }
+      else if (key.name === 'down') { cursor = (cursor + 1) % agents.length; render(); }
+      else if (key.name === 'space') { checked[cursor] = !checked[cursor]; render(); }
+      else if (key.name === 'a') { const all = checked.every(Boolean); checked.fill(!all); render(); }
+      else if (key.name === 'return') {
+        cleanup();
+        resolve(agents.filter((_, i) => checked[i]).map((ag) => ag.id));
+      } else if (key.ctrl && key.name === 'c') {
+        cleanup();
+        reject(new Error('已取消'));
+      }
+    };
+    process.stdin.on('keypress', onKey);
+  });
+}
+
+// 解析目标 agent：--agents a,b 指定 > --all/非TTY/--json 全选 > TTY 交互多选。
+async function resolveTargetIds(parsed, asJson) {
+  if (parsed.agents) {
+    const want = new Set(String(parsed.agents).split(',').map((s) => s.trim()).filter(Boolean));
+    return AGENTS.filter((a) => want.has(a.id)).map((a) => a.id);
+  }
+  if (parsed.all || asJson || !process.stdin.isTTY) {
+    return AGENTS.map((a) => a.id);
+  }
+  return selectAgentsInteractive(AGENTS);
+}
+
+// 对给定 target agent id 集合铺 skill + 清旧 MCP，返回逐项结果。供 install 与 init 复用。
+function installSkills(targetIds) {
+  const targets = AGENTS.filter((a) => targetIds.includes(a.id));
+  return targets.map((agent) => {
     const r = { agent: agent.id, name: agent.name };
     if (agent.skillSupported === false) {
       r.skill = 'manual';
@@ -84,6 +148,34 @@ function runInstall(asJson) {
     r.mcpCleaned = cleanupMcp(agent);
     return r;
   });
+}
+
+async function runInstall(argv, asJson) {
+  const parsed = {
+    all: argv.includes('--all'),
+    agents: (() => {
+      const i = argv.findIndex((a) => a === '--agents');
+      if (i >= 0 && argv[i + 1]) return argv[i + 1];
+      const eq = argv.find((a) => a.startsWith('--agents='));
+      return eq ? eq.slice('--agents='.length) : null;
+    })(),
+  };
+
+  let targetIds;
+  try {
+    targetIds = await resolveTargetIds(parsed, asJson);
+  } catch (e) {
+    if (!asJson) process.stdout.write(`${e.message}\n`);
+    return 0;
+  }
+  if (targetIds.length === 0) {
+    if (asJson) process.stdout.write(`${JSON.stringify({ ok: true, extension: null, results: [] })}\n`);
+    else process.stdout.write('未选择任何 AI 工具，已取消。\n');
+    return 0;
+  }
+
+  const ext = deployExtension();
+  const results = installSkills(targetIds);
 
   if (asJson) {
     process.stdout.write(`${JSON.stringify({ ok: true, extension: ext, results })}\n`);
@@ -103,4 +195,6 @@ function runInstall(asJson) {
   return 0;
 }
 
-module.exports = { runInstall };
+module.exports = {
+  runInstall, installSkills, deployExtension, resolveTargetIds, AGENTS,
+};

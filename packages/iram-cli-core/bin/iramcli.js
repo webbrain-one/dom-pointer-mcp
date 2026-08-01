@@ -3,8 +3,10 @@
 
 const path = require('path');
 const { renderTopHelp } = require('../lib/help');
+const { getCompletions, completionScript } = require('../lib/completion');
 
 const DOMAINS = {
+  init: () => require('../commands/init'),
   login: () => require('../commands/login'),
   db: () => require('../commands/db'),
   xingyun: () => require('../commands/xingyun'),
@@ -22,6 +24,7 @@ const DOMAINS = {
 
 // 顶层功能域展示顺序（与 DOMAINS 键一致）
 const DOMAIN_ORDER = [
+  'init',
   'db', 'xingyun', 'joyspace', 'ducc',
   'jes', 'pmp', 'logbook', 'browser', 'easyjob', 'agents',
   'daemon', 'pointed',
@@ -63,6 +66,24 @@ async function main() {
   }
   if (domain === '-v' || domain === '--version' || domain === 'version') {
     printVersion();
+    process.exit(0);
+  }
+
+  // shell 补全：--get-completions 由补全脚本调用，打印候选（换行分隔）；
+  // completion [shell] 打印可 eval / 写入 rc 的补全脚本。
+  if (domain === '--get-completions') {
+    const cands = getCompletions(argv.slice(1), { domains: DOMAIN_ORDER, loadMeta });
+    process.stdout.write(cands.join('\n') + (cands.length ? '\n' : ''));
+    process.exit(0);
+  }
+  if (domain === 'completion') {
+    const shell = argv[1] || process.env.SHELL && process.env.SHELL.split('/').pop() || 'bash';
+    const script = completionScript(shell);
+    if (!script) {
+      process.stderr.write(`不支持的 shell：${shell}（支持 bash / zsh）\n`);
+      process.exit(2);
+    }
+    process.stdout.write(script);
     process.exit(0);
   }
 

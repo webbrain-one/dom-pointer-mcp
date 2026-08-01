@@ -13,7 +13,8 @@
   "scripts": {
     "check-versions": "bash scripts/check-versions.sh",
     "bundle": "bash scripts/bundle.sh",
-    "prepack": "bash scripts/check-versions.sh && bash scripts/bundle.sh"
+    "prepack": "bash scripts/check-versions.sh && bash scripts/bundle.sh",
+    "postinstall": "node bin/postinstall.js || true"
   },
   "engines": {
     "node": ">=20"

@@ -12,7 +12,7 @@ const SKILL_BODY = `# /pointed
 
 ## 触发即执行，先按第一个参数决定模式（决定后不再改）
 
-- \`get\`  → 预览模式（只读）：\`iramcli pointed get [textDetail] [cssLevel] --json\`，汇总后**征询用户确认再动手**。
+- \`get\`  → 预览模式（只读）：\`iramcli pointed get [textDetail] [cssLevel] --json\`，拿到元素后**立即根据 note 询问用户**，不要先查代码。
 - \`list\`（或 \`history\`）→ \`iramcli pointed list --json\`，列出最近选区。
 - \`use <selectionId>\` → \`iramcli pointed use <selectionId> [textDetail] [cssLevel] --json\`。
 - \`clear [selectionId]\` → \`iramcli pointed clear [selectionId] --json\`，省略 id 清全部。
@@ -26,7 +26,10 @@ const SKILL_BODY = `# /pointed
 - **图片**：screenshot 是选区截图，referenceImages 是用户粘贴的参考图（用途见 userNote，如"改成参考图的样式"）。
   需要看图时，用你自己的读图能力打开这些**本地文件路径**（不是网络图）。
 - **执行模式**：userNote 非空 → 立即按 note 改源码，不必再确认；userNote 为空 → 询问用户想做什么再动手。
-- **预览模式（get）**：不要改任何文件。先小结（url、userNote、每个元素的组件名/源文件/tag），再请用户确认；用户取消则回复"已取消"并停止。
+- **预览模式（get）**：拿到选区后**第一步就基于 note 向用户提问**，不要改文件、不要查/读/分析代码、不要搜索。
+  - userNote 非空 → 简述你对 note 的理解（要改什么/怎么改），问用户"这样理解对吗、要开始吗"，等确认后再动手。
+  - userNote 为空 → 直接问"你想对这些元素做什么？"。
+  用户取消则回复"已取消"并停止。**在用户答复前，除了这次 \`iramcli pointed get\`，不做任何其它工具调用。**
 - selection 为 null（无选区）→ 告诉用户先在浏览器 Option+Click 选元素、写 note、按 Cmd/Ctrl+Enter，再重试。
 
 可选的两个位置整数是 textDetail(0-2) 与 cssLevel(0-3)，省略则用默认（\`iramcli pointed get\` 无参）。

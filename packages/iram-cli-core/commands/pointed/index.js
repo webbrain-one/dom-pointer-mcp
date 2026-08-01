@@ -13,7 +13,7 @@ function printHelp() {
       { usage: 'list', desc: '列出最近选区历史' },
       { usage: 'use <selectionId> [textDetail] [cssLevel]', desc: '按 id 取历史选区' },
       { usage: 'clear [selectionId]', desc: '清理选区（省略 id 清全部）' },
-      { usage: 'install', desc: '为各 AI 工具铺 /pointed skill 并清理旧 dom-pointer MCP 配置' },
+      { usage: 'install [--agents a,b] [--all]', desc: '为各 AI 工具铺 /pointed skill 并清理旧 MCP；默认交互式多选，--all 全装，--agents 指定' },
     ],
     notes: [
       'textDetail: 0 无 / 1 可见 / 2 完整(默认)；cssLevel: 0 无 / 1 布局(默认) / 2 盒模型 / 3 完整。',
@@ -42,7 +42,7 @@ async function run(argv) {
     case 'history': return runList(asJson);
     case 'use': return runUse(positional[0], positional.slice(1), asJson);
     case 'clear': return runClear(positional[0], asJson);
-    case 'install': return runInstall(asJson);
+    case 'install': return runInstall(afterAction, asJson);
     default:
       printHelp();
       return action ? 2 : 0;
