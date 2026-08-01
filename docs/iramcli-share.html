@@ -610,35 +610,45 @@ bash scripts/demo.sh jes            # 只演示单个域
 bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
     </div>
 
-    <h3>几个经典示例（真实命令）</h3>
-    <div class="plain">读操作真跑看输出、写操作只列不执行；下面挑几条最能说明「原子命令怎么用」的：</div>
+    <h3>几个经典示例（真实命令 + 真实输出）</h3>
+    <div class="plain">读操作真跑看输出、写操作只列不执行。下面每条都附上<em>真实执行结果</em>（<code class="inl">#→</code> 后为输出）：</div>
 
     <div class="term">
-      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db — 查数据源 / 查表</div><button class="copy">复制</button></div>
-      <pre data-code='# 按关键字找个微相关库
-iramcli db list-ds --query mob
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db — 按关键字找数据源</div><button class="copy">复制</button></div>
+      <pre data-code='iramcli db list-ds --query mob
+#→ ccs_mob_rpa   37115  CDS    ccs_mob_rpa(CDS:mysql)
+#→ ccs_mob       37627  mysql  ccs_mob
+#→ ccs_mob_erp   37392  mysql  ccs_mob_erp
+#→ 共 3 个数据源'></pre>
+    </div>
 
-# 查坐席绑定的个微账号（--json 给 skill 消费）
-iramcli db query --ds urge_cloud_flow_new --json \
-  --sql "SELECT owner_wxid, wx_alias, device_id FROM mob_swechat_user_bind WHERE cui_user_account=&apos;lizhenhua&apos; AND bind_status=1"'></pre>
+    <div class="term">
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">db — 查表（--json 给 skill 消费）</div><button class="copy">复制</button></div>
+      <pre data-code='iramcli db query --ds ccs_mob_erp --json \
+  --sql "SELECT swx_owner_wxid, status, use_user FROM ... WHERE device_id=&apos;10CFCU1J16003EE&apos;"
+#→ {"ok":true,"rowCount":1,"rows":[
+#→   {"swx_owner_wxid":"wxid_veff4r52uh3o22","status":"ONLINE","use_user":"郑泽民"}]}'></pre>
     </div>
 
     <div class="term">
       <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">jes — ES 聊天记录只算命中量</div><button class="copy">复制</button></div>
-      <pre data-code='iramcli jes query --cluster-id 1793 --index index_swechat_record_pre_202607 \
-  --query &apos;{"size":0,"track_total_hits":true,"query":{"term":{"ownerWxid":"wxid_veff4r52uh3o22"}}}&apos;'></pre>
+      <pre data-code='iramcli jes query --cluster-id 1793 --index index_swechat_record \
+  --query &apos;{"size":0,"track_total_hits":true,"query":{"term":{"ownerWxid":"wxid_veff4r52uh3o22"}}}&apos;
+#→ total.value = 18   （该账号 07-23~今天共 18 条聊天）'></pre>
     </div>
 
     <div class="term">
       <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">logbook — 历史日志检索 + 排噪</div><button class="copy">复制</button></div>
-      <pre data-code='# 完全匹配关键字，--exclude 去掉噪声行
-iramcli logbook grep "swxLogin" --app ccs-mob-rpa-mq \
-  --mode history --exclude "MsgResultConsumer" --hours 2 --limit 5'></pre>
+      <pre data-code='iramcli logbook grep "queryUrgeRecordsCache" --app ccs-core \
+  --mode history --hours 24 --limit 500
+#→ 命中均为 INFO 正常链路，无 ERROR/WARN → 结论：近 24h 无该接口报错'></pre>
     </div>
 
     <div class="term">
-      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">pointed — 取回浏览器圈选的元素</div><button class="copy">复制</button></div>
-      <pre data-code="iramcli pointed get --json     # /pointed skill 底层就是这条"></pre>
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">pointed — 列出圈选历史</div><button class="copy">复制</button></div>
+      <pre data-code='iramcli pointed list --json
+#→ {"ok":true,"count":5,"selections":[
+#→   {"selectionId":"sel_b457...","userNotePreview":"删除按钮","elementCount":1}, ...]}'></pre>
     </div>
 
     <div class="plain">
@@ -897,6 +907,8 @@ iramcli browser screenshot --path /tmp/after-send.png'></pre>
     if(raw==null) return;
     var lines = raw.split('\n');
     pre.innerHTML = lines.map(function(l){
+      // 以 #→ 开头的行是「命令输出」，不加 $ 提示符，用输出色展示
+      if(/^\s*#→/.test(l)){ return '<span class="sh-out">' + esc(l) + '</span>'; }
       return '<span class="sh-prompt">$</span> ' + highlight(l);
     }).join('\n');
     pre.setAttribute('data-raw', raw);
@@ -976,15 +988,19 @@ iramcli browser screenshot --path /tmp/after-send.png'></pre>
 
   // ---------- 模拟录屏 ----------
   var recLines = [
-    ['$ ','iramcli db status',''],
-    ['out','✔ MyDB 登录态：已缓存 (urge_cloud_flow_new)','ok'],
-    ['$ ','iramcli db query --ds urge_cloud_flow_new --sql "SELECT owner_wxid, bind_status FROM mob_swechat_user_bind LIMIT 2"',''],
-    ['out','owner_wxid          bind_status','out'],
-    ['out','wxid_xxxxxxx        1','out'],
-    ['out','wxid_yyyyyyy        1','out'],
-    ['cost','⏱  耗时 213 ms',''],
-    ['$ ','iramcli ducc list --namespace ccs-mob-erp --configuration pre.business --ducc-profile DUCC_DEFAULT_PROFILE --config-env online',''],
-    ['cost','⏱  耗时 176 ms · 24 keys',''],
+    ['$ ','iramcli db list-ds --query mob',''],
+    ['out','ccs_mob_rpa   37115  CDS    ccs_mob_rpa(CDS:mysql)','out'],
+    ['out','ccs_mob       37627  mysql  ccs_mob','out'],
+    ['out','ccs_mob_erp   37392  mysql  ccs_mob_erp','out'],
+    ['cost','⏱  耗时 186 ms · 3 个数据源',''],
+    ['$ ','iramcli db query --ds ccs_mob_erp --sql "SELECT swx_owner_wxid, status, use_user FROM ... WHERE device_id=\'10CFCU1J16003EE\'"',''],
+    ['out','swx_owner_wxid            status   use_user','out'],
+    ['out','wxid_veff4r52uh3o22       ONLINE   郑泽民','out'],
+    ['cost','⏱  耗时 231 ms',''],
+    ['$ ','iramcli jes query --cluster-id 1793 --index index_swechat_record --query \'{"size":0,"track_total_hits":true,"query":{"term":{"ownerWxid":"wxid_veff4r52uh3o22"}}}\'',''],
+    ['out','total.value = 18   （07-23 ~ 今天）','out'],
+    ['cost','⏱  耗时 342 ms',''],
+    ['out','→ 设备在线、账号活着，18 条聊天集中在 07-23/07-27，活跃度低','ok'],
   ];
   var recPlayed = false;
   function playRec(){
