@@ -8,6 +8,26 @@ const { SKILL_NAME, buildSkillFile } = require('./skill-content');
 
 const HOME = os.homedir();
 const MCP_NAME = 'dom-pointer';
+const EXTENSION_TARGET = path.join(HOME, '.iramcli', 'extension');
+
+// 定位随包分发的扩展 dist：兼容 vendor 打平（发布）与 monorepo dev 两种布局。
+function resolveBundledExtensionDir() {
+  const candidates = [
+    path.resolve(__dirname, '../../../dom-pointer/extension'),
+    path.resolve(__dirname, '../../../server/extension'),
+  ];
+  return candidates.find((d) => fs.existsSync(path.join(d, 'manifest.json'))) || null;
+}
+
+// 把内置扩展 dist 拷到 ~/.iramcli/extension，供用户在 Chrome 里 Load unpacked。
+function deployExtension() {
+  const src = resolveBundledExtensionDir();
+  if (!src) return { deployed: false, target: EXTENSION_TARGET };
+  fs.rmSync(EXTENSION_TARGET, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(EXTENSION_TARGET), { recursive: true });
+  fs.cpSync(src, EXTENSION_TARGET, { recursive: true });
+  return { deployed: true, target: EXTENSION_TARGET };
+}
 
 // 各 agent 的 user-scope skill 目录（写 <dir>/pointed/SKILL.md）与旧 MCP 配置位置。
 // mcpJson: 需从 mcpServers 里删除 dom-pointer 条目的 JSON 配置文件；
@@ -52,6 +72,7 @@ function cleanupMcp(agent) {
 }
 
 function runInstall(asJson) {
+  const ext = deployExtension();
   const results = AGENTS.map((agent) => {
     const r = { agent: agent.id, name: agent.name };
     if (agent.skillSupported === false) {
@@ -65,8 +86,11 @@ function runInstall(asJson) {
   });
 
   if (asJson) {
-    process.stdout.write(`${JSON.stringify({ ok: true, results })}\n`);
+    process.stdout.write(`${JSON.stringify({ ok: true, extension: ext, results })}\n`);
     return 0;
+  }
+  if (ext.deployed) {
+    process.stdout.write(`Chrome 扩展已铺设到 ${ext.target}（在 chrome://extensions 加载已解压的扩展程序）\n`);
   }
   process.stdout.write('已为各 agent 铺设 /pointed skill 并清理旧 dom-pointer MCP 配置：\n');
   results.forEach((r) => {

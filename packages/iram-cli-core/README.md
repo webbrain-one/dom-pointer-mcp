@@ -2,29 +2,26 @@
 
 京东科技多功能原子 CLI。功能域：
 
-- `db`：在 MyDB 平台（`https://mydb.jdfmgt.com/`）执行 SQL 查询。
+- `db`：MyDB SQL 查询与登录态管理。
 - `xingyun`：行云部署（`xingyun.jd.com`）应用管理——查状态、构建、部署、回滚、扩缩容、看日志。
-- `auth`：MyDB 登录态管理。
+- `joyspace` / `ducc` / `jes` / `pmp` / `logbook` / `easyjob`：各京东内部平台的查询/操作域。
+- `browser`：经 dom-pointer 扩展驱动真实浏览器（导航/点击/截图/抓包等）。
+- `daemon`：dom-pointer 常驻服务生命周期（`status`/`start`/`stop`/`restart`/`logs`）。
+- `pointed`：取回浏览器 `Option+Click` 圈选的元素（`get`/`list`/`use`/`clear`），并为各 AI 工具铺设 `/pointed` skill（`install`）。
+- `agents`：为 AI 编程工具生成 iramcli 使用指南。
 
 设计原则：**原子功能**，业务/环境语义交给 skill 编排。零第三方依赖（Node v20+ 内置 `fetch` / `WebSocket` / `child_process`）。
 
 ## 安装
 
-`iramcli` 与 `dom-pointer`（浏览器自动化 MCP）打包在同一个内网 npm 包 `@jd/iramcli` 里，一次安装两命令齐备：
-
-```bash
-npm install -g @jd/iramcli --registry=http://registry.m.jd.com
-iramcli --help          # CLI
-dom-pointer --help      # MCP server（供 AI agent 注册）
-```
-
-更新（同时更新 CLI 与 MCP）：
+`iramcli` 与随附的 dom-pointer 常驻 daemon、Chrome 扩展打包在同一个内网 npm 包 `@jd/iramcli` 里，一次安装即得：
 
 ```bash
 npm install -g @jd/iramcli@latest --registry=http://registry.m.jd.com
+iramcli --help
 ```
 
-接入 AI agent + 铺设 Chrome 扩展：`dom-pointer config <tool>`（会把扩展铺到 `~/.iramcli/extension`，按提示在 chrome://extensions 加载）。
+接入 AI agent + 铺设 Chrome 扩展：`iramcli pointed install`（为各 AI 工具铺 `/pointed` skill、清理旧版 MCP 配置，并把扩展铺到 `~/.iramcli/extension`，按提示在 chrome://extensions 加载）。
 
 ## 命令
 
@@ -158,23 +155,24 @@ cookie 存 `~/.iramcli/cookies.json`（权限 600，按域存储）。
 
 ## 扩展新功能域
 
-1. 新增 `commands/<domain>.js`，导出 `async run(argv)`。
-2. 在 `bin/iramcli.js` 的 `DOMAINS` 注册一行。
-3. 复用 `lib/`（http/auth/output/args/config）。
+1. 新建目录 `commands/<domain>/`：`index.js`（导出 `{ run, meta }`，dispatch 子命令 + 渲染域帮助）+ `shared.js` + 每个子命令一个文件。
+2. 在 `bin/iramcli.js` 的 `DOMAINS` 与 `DOMAIN_ORDER` 注册。
+3. 复用 `lib/`（http/auth/output/args/config/daemon）。
 
 ## 目录结构
 
 ```
-bin/iramcli.js          # 入口：解析 domain 并 dispatch
+bin/iramcli.js          # 入口：解析 domain 并 dispatch，顶层 help
 lib/
   args.js              # 零依赖参数解析
   config.js            # ~/.iramcli 路径、config 读写、浏览器探测
-  http.js              # 带 cookie 请求 + 403 认证失效判定
+  http.js              # 带 cookie 请求 + 认证失效判定
   chrome-cdp.js        # 拉起浏览器独立 profile + CDP 抓 cookie
   auth.js              # cookie 按域存取 + login/status 编排
+  browser-bridge.js    # 经 dom-pointer 扩展驱动浏览器（连 daemon 的 /ws）
+  daemon.js            # dom-pointer daemon 探活/版本自愈/spawn 生命周期
   output.js            # 表格（横/竖排）+ JSON 渲染
+  help.js              # 声明式帮助渲染
 commands/
-  db.js                # db 域：query / list-ds
-  auth.js              # auth 域：login / status
-  xingyun.js           # xingyun 域：行云部署应用管理（18 个子命令）
+  <domain>/            # 每域一目录：index.js(run+meta) + shared.js + 各子命令文件
 ```

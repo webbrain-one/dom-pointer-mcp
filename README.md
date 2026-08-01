@@ -5,17 +5,17 @@
 
 **Languages**: **简体中文** · [English](./README.en.md)
 
-# 👆 DOM Pointer MCP
+# 👆 DOM Pointer
 
 **在浏览器里圈选 DOM 元素，用自然语言让 AI 编码工具直接改代码！**
 
-DOM Pointer MCP 是一个本地工具，由 Chrome 扩展 + MCP Server 组成。安装完成后你只需要：
+DOM Pointer 是一个本地工具，由 Chrome 扩展 + 常驻 daemon 组成。安装完成后你只需要：
 
 1. **在浏览器中 `Option+Click` 选择元素**
 2. **写一句话描述你想要的改动**
 3. **按 Send**——AI 自动拿到上下文并修改源码
 
-**无需手动调用 MCP 工具。** 通过 `/pointed` 命令（Skill 或 slash command），AI 自动获取选中的元素上下文并执行你写的 note，用户完全不需要了解底层 MCP 协议。
+**无需手动敲命令。** 通过 `/pointed` 命令（Skill），AI 自动获取选中的元素上下文并执行你写的 note，用户完全不需要了解底层实现。
 
 ## ✨ 特性
 
@@ -23,7 +23,7 @@ DOM Pointer MCP 是一个本地工具，由 Chrome 扩展 + MCP Server 组成。
 - ⬆️ **方向键微调选区** —— 选中后用方向键移动选择框：`↑` 父级、`↓` 子级、`←` `→` 同级，轻松选中靠得很近、不好点中的元素
 - 🧺 **多选 Batch** —— 多个元素叠加成一个 batch，配一段共享的 note 一起发送
 - 📝 **浮动 Note Panel** —— 在选中区域旁边写自由文本说明，可 Send 或 Copy
-- 📷 **按需截图** —— 单次发送可附带选区截图，现有选区工具会同时返回本地路径和 MCP 图像内容
+- 📷 **按需截图** —— 单次发送可附带选区截图，`iramcli pointed` 会返回截图与参考图的本地文件路径供 AI 读取
 - 🖼️ **粘贴参考图** —— 在 note panel 里 `Ctrl/Cmd+V` 粘贴任意外部截图作为参考图，可粘多张、显示缩略图，随选区一起发给 AI（用途在 note 里描述，例如"参考这张图的样式改选区"）
 - 🕘 **选择历史** —— 保留最近 20 次选择，支持列表、回显、按 ID 获取和清理
 - 🖼️ **iframe 支持** —— 可以在 iframe 页面内选择和提取元素
@@ -31,9 +31,9 @@ DOM Pointer MCP 是一个本地工具，由 Chrome 扩展 + MCP Server 组成。
 - 📋 **完整元素数据** —— 文本内容、CSS 类、HTML 属性、定位、样式等
 - 💡 **按需控制上下文体量** —— 每次调用可选只要可见文本、不要文本、CSS 详略 0–3
 - ⚛️ **组件信息识别** —— 通过运行时反射拿到 React（≤ 18）/ Vue 2 / Vue 3 的组件名和源文件（实验性）
-- 🟢 **服务端状态指示** —— 弹窗会探测 MCP server，发不出去之前你就能看到红灯
+- 🟢 **服务状态指示** —— 弹窗会探测常驻 daemon，发不出去之前你就能看到红灯
 - ⚡ **快捷键冲突检测** —— 自动检测页面是否占用当前触发键，提示并建议替代键
-- 🛠️ **交互式多 Agent 配置** —— 一条 `config` 命令为 Claude Code、Cursor、Windsurf、Codex、Opencode、JoyCode 安装 MCP + Skill + slash命令；也支持"其他 Agent"通用配置（生成 MCP JSON + Skill 到 `~/.agents/`，供你手动复制到未直接适配的 agent）
+- 🛠️ **一键铺 Skill** —— `iramcli pointed install` 为 Claude Code、Cursor、Windsurf、Codex、Opencode、JoyCode 铺设 `/pointed` skill，并清理旧版遗留的 dom-pointer MCP 配置；不支持 skill 的工具会提示手动触发方式
 - 🌐 **i18n 支持** —— 配置界面支持中文 / 英文（`--lang en`）
 
 ## 🎬 使用示例（视频）
@@ -50,16 +50,16 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 
 ### 1. 安装 Chrome 扩展
 
-扩展随 `@jd/iramcli` npm 包一起分发（与 server **同版本、一起发版**，无独立 release 页）：
+扩展随 `@jd/iramcli` npm 包一起分发（与 daemon **同版本、一起发版**，无独立 release 页）：
 
-1. 全局安装：`npm install -g @jd/iramcli --registry http://registry.m.jd.com`
-2. 跑一次 `dom-pointer config`（见下一步），它会把扩展铺到 `~/.iramcli/extension`
+1. 全局安装：`npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com`
+2. 跑一次 `iramcli pointed install`（见下一步），它会把扩展铺到 `~/.iramcli/extension`
 3. Chrome → 设置 → 扩展程序 → 开启 **开发者模式**
 4. 点击"加载已解压的扩展程序"，选择 `~/.iramcli/extension`
-5. 工具栏出现 DOM Pointer MCP 图标
+5. 工具栏出现 DOM Pointer 图标
 6. **刷新已打开的网页** 让扩展生效
 
-> **版本说明：** 扩展与 MCP server 同包同版本。升级（`npm i -g @jd/iramcli@latest`）后重跑 `dom-pointer config` 重铺扩展，再到扩展页点"刷新"重载即可。
+> **版本说明：** 扩展与 daemon 同包同版本。升级（`npm i -g @jd/iramcli@latest`）后重跑 `iramcli pointed install` 重铺扩展，再到扩展页点"刷新"重载即可。
 
 <details>
 <summary>从源码构建</summary>
@@ -74,75 +74,44 @@ https://github.com/user-attachments/assets/26816d01-0e15-4a31-86ff-c41519b98e63
 
 ### 2. 配置 AI 工具
 
-先全局安装（内网 registry，`iramcli` 与 `dom-pointer` 两命令齐备）：
-
-```bash
-npm install -g @jd/iramcli --registry http://registry.m.jd.com
-```
-
-运行 `config` 命令，一键为你的 AI 工具安装 MCP server + Skill + 可选的slash命令：
-
-```bash
-dom-pointer config
-```
-
-会依次问你：
-
-1. **Action** —— Install 还是 Uninstall
-2. **Agents** —— 多选：Claude Code、Cursor、Windsurf、Codex、Opencode、JoyCode、其他 Agent（通用配置）
-3. **Scope** —— `user`（全局）或 `project`（仅当前目录）
-4. **Slash command?** —— 是否同时安装 `/pointed` slash命令
-
-每个 agent 会按 `installed` / `degraded` / `skipped` / `failed` 分项报告结果。
-
-> **💡 切换为英文界面：** 加 `--lang en` 即可，如 `dom-pointer config --lang en`。
-
-<details>
-<summary>非交互式（脚本 / CI）</summary>
-
-```bash
-# 安装单个 agent
-dom-pointer config claude       # 也支持 cursor / windsurf / codex / opencode / joycode / generic
-dom-pointer config claude --scope project
-
-# 卸载
-dom-pointer config --uninstall            # 交互式卸载
-dom-pointer config --uninstall claude     # 单个 agent
-dom-pointer config --uninstall claude --scope project
-```
-
-</details>
-
-升级（同时更新 CLI 与 MCP）：
+先全局安装（内网 registry，只装 `iramcli` 一个命令）：
 
 ```bash
 npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com
 ```
 
-配置完成后，**重启 AI 工具** 让配置生效。
+运行一条命令，为你的 AI 工具铺设 `/pointed` skill（并清理旧版遗留的 dom-pointer MCP 配置、把 Chrome 扩展铺到 `~/.iramcli/extension`）：
+
+```bash
+iramcli pointed install
+```
+
+它会为 Claude Code、Cursor、Windsurf、Codex、Opencode、JoyCode 逐一铺设 `/pointed` skill，并按 agent 报告结果；对不支持 skill 的工具（如 Codex）会提示手动触发方式。
+
+升级：
+
+```bash
+npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com
+```
+
+铺设完成后，**重启 AI 工具** 让 skill 生效。
 
 ### 3. 开始使用
 
-配置完成后有 **两种使用方式**（推荐第一种——无需了解 MCP）：
-
-#### 方式一：`/pointed` 命令（推荐）
-
-Skill 和 slash command 均以 `/pointed` 触发，行为一致：
-
 1. 在浏览器中 `Option+Click` 选择元素，写好 note 按 Send
-2. 在 AI 工具中输入 `/pointed`（或触发 `pointed` skill）
-3. AI 自动调用 MCP 获取选区：
+2. 在 AI 工具中输入 `/pointed`（触发 `pointed` skill）
+3. AI 自动跑 `iramcli pointed get` 获取选区：
    - **有 note** → 直接执行你写的改动，不会再问确认
    - **没有 note** → 询问 "你想对这些元素做什么？"
 
-支持追加参数控制上下文详略：`/pointed 0 0`（数字分别对应 textDetail 和 cssLevel，省略则使用服务端默认值）
+支持追加参数控制上下文详略：`/pointed 0 0`（两个数字分别对应 textDetail 和 cssLevel，省略则使用默认值）。
 
-##### `/pointed get` —— 只看不改
+#### `/pointed get` —— 只看不改
 
 如果你只想预览选区信息、不需要 AI 立即动手改代码：
 
 ```
-/pointed get          # 使用服务端默认参数
+/pointed get          # 使用默认参数
 /pointed get 2 2      # textDetail=2, cssLevel=2
 /pointed get 1 3      # textDetail=1, cssLevel=3
 ```
@@ -151,18 +120,18 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 - 如果浏览器里写了 note → 提示"是否执行？"，**等你确认后才会改代码**
 - 如果没写 note → 提示"你想对这些元素做什么？"
 
-适合你想先看看选到了什么，再决定下一步操作的场景。
+#### 直接用 `iramcli pointed` 命令
 
-#### 方式二：直接调用 MCP 工具
+`/pointed` skill 底层就是这些命令，你也可以直接用（都支持 `--json`）：
 
-高级用户也可以直接要求 AI 调用 `get-pointed-element` 工具（省略参数则使用服务端默认值）：
-- `textDetail`：`0`（不含文本）| `1`（仅可见文本）| `2`（可见 + 隐藏，默认）
-- `cssLevel`：`0`（无 CSS）| `1`（布局，默认）| `2`（+ 盒模型）| `3`（完整 computed style）
+- `iramcli pointed get [textDetail] [cssLevel]`：取最新选区
+  - `textDetail`：`0`（不含文本）| `1`（仅可见文本）| `2`（可见 + 隐藏，默认）
+  - `cssLevel`：`0`（无 CSS）| `1`（布局，默认）| `2`（+ 盒模型）| `3`（完整 computed style）
+- `iramcli pointed list`：列出最近选择
+- `iramcli pointed use <selectionId>`：按 id 取历史选择
+- `iramcli pointed clear [selectionId]`：清理一条或全部历史
 
-历史相关工具：
-- `list-pointed-selections`：列出最近选择
-- `get-pointed-selection`：按 `selectionId` 获取历史选择
-- `clear-pointed-selections`：清理一条或全部历史
+返回 JSON 里的 `screenshot.path` 与 `referenceImages[].path` 是本地文件路径，AI 用自身读图能力打开即可。
 
 ## 🎯 工作流程
 
@@ -170,7 +139,7 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 2. *（可选）* 继续按住 Option 点更多元素 —— 多选叠加成一个 batch
 3. 第一个选中的元素旁会出现 **浮动 note panel**，可以填写 note、选择是否附带截图，并执行 Send / Copy / Close
 4. 写下你想要的改动（例如 "把这些按钮改成蓝色"、"在 [1] 和 [2] 之间加分割线"）
-5. **Send**（`⌘/Ctrl+Enter`）把选区 + note 发到 MCP server；**Copy** 把同样的内容拷到剪贴板；**×** 关闭面板
+5. **Send**（`⌘/Ctrl+Enter`）把选区 + note 发到常驻 daemon；**Copy** 把同样的内容拷到剪贴板；**×** 关闭面板
 6. 在 AI 工具中输入 `/pointed`，AI 拿到 `{ userNote, url, timestamp, elements: [...] }` 并执行
 
 如果某个元素和周围元素挨得太近、不好用鼠标点中：选中任意一个后，用 **方向键** 把选择框移到目标上 —— `↑` 移到父级、`↓` 移到第一个子级、`←` `→` 在同级之间移动。方向键只调整 **最后选中** 的那个元素，其它已选元素不受影响（光标在输入框中时不拦截）。
@@ -208,20 +177,20 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
 
 ### 扩展连不上
 
-1. 确认 MCP server 已启动：`dom-pointer start`
+1. 确认 daemon 已启动：`iramcli daemon start`
 2. 查看浏览器控制台的 WebSocket 报错
-3. 确认 7007 端口没有被防火墙拦截
+3. 确认 17007 端口没有被防火墙拦截
 
-### AI 工具看不到 MCP 工具
+### `/pointed` 不生效
 
-1. 配置后重启 AI 工具
-2. 再跑一次 `dom-pointer config`，确认你的工具同时显示 MCP 和 Skill 为 `installed`
-3. 确认 server 在跑：`dom-pointer start`
+1. 重启 AI 工具
+2. 再跑一次 `iramcli pointed install`，为你的工具重新铺设 skill
+3. 确认 daemon 在跑：`iramcli daemon status`
 
-### 弹窗显示 "Server unreachable"
+### 弹窗显示 "daemon 未运行"
 
-1. 弹窗探测的端口就是输入框里那个——确认和 server 实际绑定端口一致（默认 `7007`）
-2. 启动 server 后点 **Recheck** 重试
+1. 弹窗探测的端口就是输入框里那个——确认和 daemon 实际绑定端口一致（默认 `17007`）
+2. 点弹窗里的"复制启动命令"，在终端执行 `iramcli daemon start`，再点 **Recheck** 重试
 3. 如果改了端口，点 **Save** 保存，会自动重新探测
 
 ### 元素不高亮
@@ -241,8 +210,8 @@ AI 会返回选区的结构化摘要（URL、元素数量、每个元素的 tag 
    - Svelte / Solid 组件识别
 
 ### 3. **更多 AI 工具支持**
-   - 跟进新出现的 MCP-compatible AI 工具
-   - 探索非 MCP 协议的集成方式
+   - 跟进新出现的 AI 编程工具，为其铺设 `/pointed` skill
+   - 探索更顺畅的选区上下文注入方式
 
 ## 📝 许可证
 
