@@ -346,7 +346,7 @@ ul.li li strong,ol.li li strong{color:#fff}
 
 <nav id="nav">
   <div class="brand"><span class="np">@jd/iramcli</span></div>
-  <div class="brand-sub">内网原子 CLI + 浏览器 MCP 使用分享</div>
+  <div class="brand-sub">内网原子 CLI + 浏览器自动化 使用分享</div>
   <ul id="navList">
     <li><a data-go="0" href="#cover"><span class="ix">◆</span>封面</a></li>
     <li><a data-go="1" href="#install"><span class="ix">1</span>安装</a></li>
@@ -371,13 +371,13 @@ ul.li li strong,ol.li li strong{color:#fff}
     <div class="kicker">JD 科技 · 内网工具分享 · 2026</div>
     <h1 class="grad">@jd/iramcli<br>使用分享</h1>
     <p class="sub">
-      一个内网 npm 包，两条命令：<br>
+      一个内网 npm 包，装好即用：<br>
       <span class="np">iramcli</span> —— 原子 CLI，直连内网各平台；
-      <span class="dp">dom-pointer</span> —— 浏览器 MCP，让 AI 看见并操作网页。
+      <span class="dp">dom-pointer</span> —— 常驻 daemon + Chrome 扩展，让 AI 看见并操作网页。
     </p>
     <div class="slogan">让 AI Agent 一个 CLI 打通京东科技内网平台。</div>
     <div class="domains">
-      <div class="dlabel">已支持 9 大功能域</div>
+      <div class="dlabel">已支持 12 大功能域</div>
       <div class="dchips">
         <span class="chip"><b>db</b><i>MyDB SQL</i></span>
         <span class="chip"><b>xingyun</b><i>行云部署</i></span>
@@ -388,6 +388,9 @@ ul.li li strong,ol.li li strong{color:#fff}
         <span class="chip"><b>logbook</b><i>日志检索</i></span>
         <span class="chip"><b>browser</b><i>浏览器自动化</i></span>
         <span class="chip"><b>easyjob</b><i>定时任务</i></span>
+        <span class="chip"><b>daemon</b><i>常驻服务</i></span>
+        <span class="chip"><b>pointed</b><i>圈选取回</i></span>
+        <span class="chip"><b>init</b><i>一键配置</i></span>
       </div>
     </div>
   </div>
@@ -397,7 +400,7 @@ ul.li li strong,ol.li li strong{color:#fff}
 <section class="slide" id="install">
   <div class="wrap">
     <div class="eyebrow">01 · Install</div>
-    <h2 class="title">安装：一条命令，两命令齐备</h2>
+    <h2 class="title">安装：一条命令，装好即用</h2>
 
     <div class="plain"><b>前提</b>：Node.js ≥ 20。工具只用了 Node 内置的 <code class="inl">fetch</code> / <code class="inl">WebSocket</code> / <code class="inl">child_process</code>，<b>零第三方依赖</b>，不用装别的。</div>
 
@@ -411,17 +414,16 @@ ul.li li strong,ol.li li strong{color:#fff}
       <p style="margin:0"><strong>registry 必须指向内网 <code class="inl">registry.m.jd.com</code></strong>。公网 npm 上<strong>没有</strong>这个包，指错源会装不到。</p>
     </div>
 
-    <h4>验证：两条命令都能跑</h4>
+    <h4>验证：命令能跑</h4>
     <div class="term">
       <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 验证</div><button class="copy">复制</button></div>
-      <pre data-code="iramcli --help
-dom-pointer --help"></pre>
+      <pre data-code="iramcli --help"></pre>
     </div>
 
     <div class="plain">
       <b>什么叫「自包含单包」？</b> 这一个包里其实塞了三样东西——
-      <em>iramcli 核心</em> + <em>dom-pointer MCP server</em> + <em>Chrome 扩展</em>。
-      所以你只装一次，<code class="inl">iramcli</code> 和 <code class="inl">dom-pointer</code> 两个命令就都有了，还能离线用。
+      <em>iramcli 核心</em> + <em>dom-pointer 常驻 daemon</em> + <em>Chrome 扩展</em>。
+      所以你只装一次就有 <code class="inl">iramcli</code> 一个命令，daemon 由 <code class="inl">iramcli daemon start</code> 拉起（浏览器点选、browser 命令按需自动拉起），还能离线用。
     </div>
   </div>
 </section>
@@ -430,31 +432,31 @@ dom-pointer --help"></pre>
 <section class="slide" id="config">
   <div class="wrap">
     <div class="eyebrow">02 · Config</div>
-    <h2 class="title">配置：npm / dom-pointer / iramcli</h2>
+    <h2 class="title">配置：npm / iramcli init / 登录态</h2>
 
     <h3>2a · npm 源 <span class="tag">registry</span></h3>
     <p>本机默认 registry 已经是内网。<strong>万一被切到公网</strong>，安装或更新时显式加上内网源即可：</p>
     <div class="term">
       <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — npm registry</div><button class="copy">复制</button></div>
-      <pre data-code="npm install -g @jd/iramcli --registry http://registry.m.jd.com"></pre>
+      <pre data-code="npm install -g @jd/iramcli@latest --registry http://registry.m.jd.com"></pre>
     </div>
 
-    <h3>2b · dom-pointer <span class="tag">浏览器 MCP</span></h3>
-    <div class="plain"><b>一句话</b>：<code class="inl">dom-pointer config</code> 是个交互式向导，帮你把「AI 工具 ↔ 浏览器」这条链路配好。</div>
+    <h3>2b · iramcli init <span class="tag">常驻 daemon</span></h3>
+    <div class="plain"><b>一句话</b>：<code class="inl">iramcli init</code> 一条命令把「AI 工具 ↔ 浏览器」这条链路一次配好。</div>
     <div class="term">
-      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 交互式配置向导</div><button class="copy">复制</button></div>
-      <pre data-code="dom-pointer config"></pre>
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 一键配置</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli init"></pre>
     </div>
-    <p>向导依次问你四步：</p>
+    <p>它依次帮你做四件事：</p>
     <div class="grid g4">
-      <div class="card"><div class="num">STEP 1</div><h4>Install / Uninstall</h4><p>安装还是卸载</p></div>
-      <div class="card"><div class="num">STEP 2</div><h4>选 Agent（多选）</h4><p>Claude Code / Cursor / Windsurf / Codex / Opencode / JoyCode / 其他通用</p></div>
-      <div class="card"><div class="num">STEP 3</div><h4>Scope</h4><p><code class="inl">user</code> 全局 或 <code class="inl">project</code> 当前目录</p></div>
-      <div class="card"><div class="num">STEP 4</div><h4>装 /pointed?</h4><p>是否安装 <code class="inl">/pointed</code> slash 命令</p></div>
+      <div class="card"><div class="num">STEP 1</div><h4>铺 Chrome 扩展</h4><p>拷到 <code class="inl">~/.iramcli/extension</code>（npm 安装时也会自动铺）</p></div>
+      <div class="card"><div class="num">STEP 2</div><h4>选 Agent（多选）</h4><p>Claude Code / Cursor / Windsurf / Codex / Opencode / JoyCode / 通用，默认全空按需勾选</p></div>
+      <div class="card"><div class="num">STEP 3</div><h4>铺 /pointed skill</h4><p>为选中工具装 skill，并清理旧版 MCP 配置</p></div>
+      <div class="card"><div class="num">STEP 4</div><h4>装 tab 补全</h4><p>shell 补全，<code class="inl">iramcli &lt;TAB&gt;</code> 逐级提示</p></div>
     </div>
     <p class="muted">每个 agent 会按 <code class="inl">installed</code> / <code class="inl">degraded</code> / <code class="inl">skipped</code> / <code class="inl">failed</code> 分项报告结果。</p>
 
-    <div class="plain">它其实干了 <b>三件事</b>：① 给 AI 工具注册 MCP server；② 装 skill；③ 把 Chrome 扩展铺到 <code class="inl">~/.iramcli/extension</code>。</div>
+    <div class="plain">扩展铺设与 skill/补全都由 <code class="inl">iramcli init</code> 自动完成；只有 Chrome 加载扩展这一步需你手动做一次。</div>
 
     <h4>Chrome 扩展手动装一次</h4>
     <ol class="li">
@@ -463,11 +465,11 @@ dom-pointer --help"></pre>
       <li>点「<strong>加载已解压的扩展程序</strong>」→ 选目录 <code class="inl">~/.iramcli/extension</code></li>
       <li><strong>刷新</strong>已经打开的网页，扩展才生效</li>
     </ol>
-    <p><strong>配置完重启 AI 工具</strong>生效。非交互式（脚本/CI）：</p>
+    <p><strong>铺设完重启 AI 工具</strong>生效。只想铺 skill、或指定 agent（非交互）：</p>
     <div class="term sm">
-      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 非交互式</div><button class="copy">复制</button></div>
-      <pre data-code="dom-pointer config claude          # 或 cursor / windsurf / codex / opencode / joycode
-dom-pointer config --uninstall claude   # 卸载单个 agent"></pre>
+      <div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">bash — 只铺 skill</div><button class="copy">复制</button></div>
+      <pre data-code="iramcli pointed install                    # 交互多选 AI 工具
+iramcli pointed install --agents claude    # 指定 agent，不弹交互"></pre>
     </div>
 
     <h3>2c · iramcli <span class="tag">登录态</span></h3>
@@ -512,7 +514,7 @@ iramcli <domain> status      # 单域查看登录态"></pre>
       <div class="quote">iramcli 是京东科技多功能<em>原子</em> CLI。<br>「CLI 只做<em>原子能力</em>，业务 / 环境语义交给 <em>skill 编排</em>」，核心零第三方依赖。</div>
     </div>
 
-    <h3>9 大功能域 · 100 个子命令</h3>
+    <h3>12 大功能域 · 120+ 子命令</h3>
     <div class="domgrid">
       <div class="domcard">
         <div class="dh"><span class="dname">db</span><span class="dcount">4 子命令</span></div>
@@ -559,12 +561,27 @@ iramcli <domain> status      # 单域查看登录态"></pre>
         <div class="ddesc">泰山 EasyJob 定时任务（只读）</div>
         <div class="dcmds">login · status · apps · jobs · job · history · log</div>
       </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">daemon</span><span class="dcount">5 子命令</span></div>
+        <div class="ddesc">dom-pointer 常驻服务（pointed 与 browser 共用）</div>
+        <div class="dcmds">status · start · stop · restart · logs</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">pointed</span><span class="dcount">5 子命令</span></div>
+        <div class="ddesc">取回浏览器圈选元素（/pointed skill 数据源）</div>
+        <div class="dcmds">get · list · use · clear · install</div>
+      </div>
+      <div class="domcard">
+        <div class="dh"><span class="dname">init</span><span class="dcount">一键配置</span></div>
+        <div class="ddesc">铺扩展 + 交互选 agent 铺 skill + 装 tab 补全</div>
+        <div class="dcmds">iramcli init</div>
+      </div>
     </div>
     <div class="domnote"><b>红色 = 写操作</b>（默认仅预览，加 <code class="inl">--confirm</code> / <code class="inl">--execute</code> 才真执行）；其余为只读。另有全局 <code class="inl">iramcli login</code> 一条命令补齐所有域登录态。</div>
 
-    <h3>dom-pointer 是什么 <span class="tag">扩展 + MCP</span></h3>
+    <h3>dom-pointer 是什么 <span class="tag">扩展 + 常驻 daemon</span></h3>
     <div class="plain">
-      Chrome 扩展 + 本地 MCP server。在浏览器里 <b>Option+Click</b> 圈选元素 → 写一句 note → <b>Send</b> →
+      Chrome 扩展 + 本地常驻 daemon。在浏览器里 <b>Option+Click</b> 圈选元素 → 写一句 note → <b>Send</b> →
       在 AI 工具里输入 <code class="inl">/pointed</code>，AI 就拿到元素完整上下文（selector、CSS、React/Vue 组件源文件、截图）<b>直接改代码</b>。
       扩展还能反向被 <code class="inl">iramcli browser</code> 驱动做自动化。
     </div>
@@ -601,12 +618,12 @@ bash scripts/demo.sh joyspace delete   # 清理演示产物"></pre>
       <div class="card"><div class="num">登录降级</div><h4>不中断整场</h4><p>每段开头先查登录态，没登录自动降级为「只列命令」。</p></div>
     </div>
 
-    <h4>覆盖 10 段</h4>
+    <h4>覆盖 12 段</h4>
     <div class="chips">
       <span class="chip"><b>1</b> db 登录态</span><span class="chip"><b>2</b> db</span><span class="chip"><b>3</b> jes</span>
       <span class="chip"><b>4</b> logbook</span><span class="chip"><b>5</b> ducc</span><span class="chip"><b>6</b> pmp</span>
       <span class="chip"><b>7</b> xingyun</span><span class="chip"><b>8</b> easyjob</span><span class="chip"><b>9</b> browser</span>
-      <span class="chip"><b>10</b> joyspace</span>
+      <span class="chip"><b>10</b> daemon</span><span class="chip"><b>11</b> pointed</span><span class="chip"><b>12</b> joyspace</span>
     </div>
 
     <div class="plain">
@@ -710,7 +727,7 @@ iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></
     <h4>升级后三件事</h4>
     <div class="grid g3">
       <div class="card"><div class="num">①</div><h4>重铺新版扩展</h4><p>重跑一次 config，把包内新版扩展重新铺到 <code class="inl">~/.iramcli/extension</code>：</p>
-        <div class="term sm" style="margin-bottom:0"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">config</div><button class="copy">复制</button></div><pre data-code="dom-pointer config"></pre></div>
+        <div class="term sm" style="margin-bottom:0"><div class="bar"><div class="dots"><i class="r"></i><i class="y"></i><i class="g"></i></div><div class="ttl">init</div><button class="copy">复制</button></div><pre data-code="iramcli init"></pre></div>
       </div>
       <div class="card"><div class="num">②</div><h4>浏览器重载扩展</h4><p>打开 <code class="inl">chrome://extensions</code>，点 DOM Pointer 卡片的<strong>刷新</strong>按钮（Load unpacked 的扩展不会自动重载）。</p></div>
       <div class="card"><div class="num">③</div><h4>重启 server 与 AI 工具</h4><p>杀掉挂着的旧 server，再重启 AI 工具 / 新会话：</p>
@@ -726,7 +743,7 @@ iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></
 
     <div class="callout">
       <div class="k">为什么没有"扩展单独更新"</div>
-      <p style="margin:0">扩展早已<strong>不走 release 页 / 商店自更新</strong>——它随 npm 包分发、与 server 同版本；扩展弹窗里的"检查更新"在内网已短路为最新。所以记住一条：<strong>升级 = npm 重装 + 重铺 + 浏览器刷新</strong>。</p>
+      <p style="margin:0">扩展<strong>不走 release 页 / 商店自更新</strong>——它随 npm 包分发、与 daemon 同版本；扩展弹窗里的"检查更新"直接查<strong>内网 npm 私服</strong>，有新版就提示复制 <code class="inl">npm i -g @jd/iramcli@latest</code>。所以记住一条：<strong>升级 = npm 重装 + 重铺 + 浏览器刷新</strong>。</p>
     </div>
   </div>
 </section>
@@ -738,7 +755,7 @@ iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></
     <h2 class="title">原理：三块拼起来</h2>
 
     <h3>① 单包分发 <span class="tag">bundle.sh</span></h3>
-    <p>发布时 <code class="inl">bundle.sh</code> 把三样产物打平进 <code class="inl">vendor/</code>，npm 包 <code class="inl">files</code> 只有 <code class="inl">bin</code> + <code class="inl">vendor</code>——<strong>零 workspace 依赖、零第三方依赖</strong>，所以 <code class="inl">npm i -g</code> 之后离线可用、两个命令齐备。</p>
+    <p>发布时 <code class="inl">bundle.sh</code> 把三样产物打平进 <code class="inl">vendor/</code>，npm 包 <code class="inl">files</code> 只有 <code class="inl">bin</code> + <code class="inl">vendor</code>——<strong>零 workspace 依赖、零第三方依赖</strong>，所以 <code class="inl">npm i -g</code> 之后离线可用、只有 <code class="inl">iramcli</code> 一个命令（daemon 由它按需拉起）。</p>
     <div class="arch">
       <div class="arch-row">
         <div class="box green"><div class="bt">iram-cli-core</div><div class="bs">CLI 核心</div></div>
@@ -775,19 +792,19 @@ iramcli xingyun deploy ccs-mob-rpa-mq --group <预发分组> --confirm"></pre></
     </div>
     <p><code class="inl">.jd.com</code> SSO <strong>一次登录多域复用</strong>（行云 / joyspace / ducc / jes query / pmp）；MyDB、logbook、easyjob、jes tpaas 是独立登录态各登各的。遇到 <code class="inl">401/403</code> / 平台业务码失效，<strong>自动重登一次重试（自愈）</strong>。</p>
 
-    <h3>③ dom-pointer 原理 <span class="tag">MV3 + WebSocket</span></h3>
+    <h3>③ dom-pointer 原理 <span class="tag">MV3 + HTTP/WS daemon</span></h3>
     <div class="arch">
       <div class="arch-row">
         <div class="box blue"><div class="bt">Chrome 扩展 (MV3)</div><div class="bs">content script：Option+Click 选元素 / note / 截图<br>读 React Fiber · Vue 实例 → 组件名+源文件</div></div>
         <span class="arrow-h">⇄</span>
-        <div class="box green"><div class="bt">本地 WebSocket</div><div class="bs">默认 :7007</div></div>
+        <div class="box green"><div class="bt">本地 daemon</div><div class="bs">HTTP :17007 + WS /ws<br>常驻，写 shared-state</div></div>
         <span class="arrow-h">⇄</span>
-        <div class="box"><div class="bt">MCP server</div><div class="bs"></div></div>
+        <div class="box"><div class="bt">iramcli</div><div class="bs">pointed / browser</div></div>
         <span class="arrow-h">⇄</span>
         <div class="box red"><div class="bt">AI 工具</div><div class="bs">/pointed skill</div></div>
       </div>
     </div>
-    <p><code class="inl">/pointed</code> skill 调 MCP 工具拉走选区上下文去<strong>改代码</strong>；<code class="inl">iramcli browser</code> 反向经同一座桥<strong>驱动浏览器</strong>（navigate / click / evaluate / 截图 / 抓包）。service worker 会被浏览器回收，桥接层有<strong>指数退避重连</strong>。</p>
+    <p><code class="inl">/pointed</code> skill 跑 <code class="inl">iramcli pointed get</code> 拉走选区上下文去<strong>改代码</strong>；<code class="inl">iramcli browser</code> 反向经同一座桥<strong>驱动浏览器</strong>（navigate / click / evaluate / 截图 / 抓包）。service worker 会被浏览器回收，桥接层有<strong>指数退避重连</strong>。</p>
 
     <div class="callout big red">
       <div class="k">收尾哲学</div>
