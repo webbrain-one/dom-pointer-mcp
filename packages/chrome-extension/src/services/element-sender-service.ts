@@ -362,7 +362,7 @@ export class ElementSenderService {
       statusCallback?.(ConnectionStatus.CONNECTING);
 
       // Create ReconnectingWebSocket with options
-      this.ws = new ReconnectingWebSocket(`ws://localhost:${port}`, [], {
+      this.ws = new ReconnectingWebSocket(`ws://localhost:${port}/ws`, [], {
         maxReconnectionDelay: this.MAX_RECONNECTION_DELAY,
         minReconnectionDelay: this.MIN_RECONNECTION_DELAY,
         reconnectionDelayGrowFactor: this.RECONNECTION_DELAY_GROW_FACTOR,

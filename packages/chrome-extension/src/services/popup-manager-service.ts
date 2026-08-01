@@ -52,6 +52,8 @@ export default class PopupManagerService {
 
   private recheckBtn: HTMLButtonElement;
 
+  private copyDaemonBtn: HTMLButtonElement;
+
   private updateStatus: HTMLElement;
 
   private updateText: HTMLElement;
@@ -86,6 +88,7 @@ export default class PopupManagerService {
     this.statusIndicator = document.getElementById('statusIndicator') as HTMLElement;
     this.statusText = document.getElementById('statusText') as HTMLElement;
     this.recheckBtn = document.getElementById('recheckBtn') as HTMLButtonElement;
+    this.copyDaemonBtn = document.getElementById('copyDaemonBtn') as HTMLButtonElement;
     this.updateStatus = document.getElementById('updateStatus') as HTMLElement;
     this.updateText = document.getElementById('updateText') as HTMLElement;
     this.updateCopyCmdBtn = document.getElementById('updateCopyCmdBtn') as HTMLButtonElement;
@@ -116,6 +119,7 @@ export default class PopupManagerService {
     this.saveBtn.textContent = t('popup.save');
     this.resetBtn.textContent = t('popup.reset');
     this.recheckBtn.textContent = t('popup.recheck');
+    this.copyDaemonBtn.textContent = t('popup.copyDaemonCmd');
 
     this.copyInstallBtn.title = t('popup.copyInstall');
     this.copyInstallBtn.setAttribute('aria-label', t('popup.copyInstall'));
@@ -139,6 +143,7 @@ export default class PopupManagerService {
     this.saveBtn.addEventListener('click', () => this.saveConfig());
     this.resetBtn.addEventListener('click', () => this.resetToDefaults());
     this.recheckBtn.addEventListener('click', () => this.checkServer());
+    this.copyDaemonBtn.addEventListener('click', () => this.copyDaemonCommand());
     this.automationDot.addEventListener('click', () => this.reconnectAutomation());
     this.browserAutomationInput.addEventListener('change', () => this.refreshAutomationDot());
     this.checkUpdateBtn.addEventListener('click', (event) => {
@@ -298,6 +303,17 @@ export default class PopupManagerService {
         ? t('popup.serverReachable', { port })
         : t('popup.serverUnreachable', { port }),
     );
+    this.copyDaemonBtn.hidden = reachable;
+  }
+
+  private async copyDaemonCommand(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText('iramcli daemon start');
+      this.showStatus(t('popup.copyDaemonCmdSuccess'), 'success');
+    } catch (error) {
+      this.showStatus(t('popup.copyInstallFailed'), 'error');
+      logger.error('Error copying daemon command:', error);
+    }
   }
 
   private refreshAutomationDot(): void {
