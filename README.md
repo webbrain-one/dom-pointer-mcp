@@ -1,3 +1,5 @@
+
+
 <img width="1774" height="887" alt="DOM Pointer banner" src="https://github.com/user-attachments/assets/e948b838-7ee5-4a24-90d7-a2b733d82f75" />
 
 [![CI](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ymxfl/dom-pointer-mcp/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@dom-pointer-mcp/server?label=npm)](https://www.npmjs.com/package/@dom-pointer-mcp/server) [![License: MIT](https://img.shields.io/github/license/ymxfl/dom-pointer-mcp)](./LICENSE)
@@ -44,7 +46,7 @@ dom-pointer pointed execute --json
 dom-pointer pointed get --json
 ```
 
-`execute` 读取最新选区，`get` 用于只读预览，`list` 列出历史，`use <selectionId>` 读取一条历史，`clear [selectionId]` 清理一条或全部历史。`pointed install` 单独安装 `pointed` Skill。所有 `--json` 输出都有稳定的英文 JSON 键，适合 Agent 和脚本。
+`execute` 读取最新选区，`get` 用于只读预览，`list` 列出历史，`use <selectionId>` 读取一条历史，`clear [selectionId]` 清理一条或全部历史。`dom-pointer pointed install` 单独安装 `pointed` Skill。所有 `--json` 输出都有稳定的英文 JSON 键，适合 Agent 和脚本。
 
 浮动面板支持多选、说明、截图和参考图。方向键可调整最后选中的元素，`↑` 是父级，`↓` 是子级，`←` 与 `→` 在同级间移动。React 18 及以下、Vue 2 和 Vue 3 的组件信息提取为实验性功能。
 
